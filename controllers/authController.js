@@ -9,7 +9,9 @@ const register = async (req, res) => {
 
     const existingUser = UserModel.findByEmail(email);
     if (existingUser) {
-      return res.status(409).json({ message: 'An account with this email already exists.' });
+      return res.status(409).json({
+        success: false,
+        message: 'An account with this email already exists.' });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -22,6 +24,7 @@ const register = async (req, res) => {
     });
 
     res.status(201).json({
+      success: true,
       message: 'User registered successfully.',
       user: {
         id: newUser.id,
@@ -32,7 +35,9 @@ const register = async (req, res) => {
     });
 
   } catch (error) {
-    res.status(500).json({ message: 'Something went wrong during registration.' });
+    res.status(500).json({ 
+       success: false,
+      message: 'Something went wrong during registration.' });
   }
 };
 
@@ -52,7 +57,9 @@ const login = async (req, res) => {
     // Compare the plain-text password from the request against the stored hash
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
-      return res.status(401).json({ message: 'Invalid email or password.' });
+      return res.status(401).json({ 
+        success: false,
+        message: 'Invalid email or password.' });
     }
 
     
@@ -63,6 +70,7 @@ const login = async (req, res) => {
     );
 
     res.status(200).json({
+      success: true,
       message: 'Login successful.',
       token,
       user: {
@@ -74,7 +82,9 @@ const login = async (req, res) => {
     });
 
   } catch (error) {
-    res.status(500).json({ message: 'Something went wrong during login.' });
+    res.status(500).json({ 
+       success: false,
+      message: 'Something went wrong during login.' });
   }
 };
 
