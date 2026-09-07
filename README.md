@@ -34,6 +34,10 @@ Additionally, the server supports incorrect routes, invalid JSON, giant request 
 
 This is a good example of successful and failed login and register requests, JWT protected profile access, validation errors, duplicate register processing, and undefined routes and actions. malformed-request handling
 
+8. Conclusion
+The Part 1 implementation sets the groundwork for an authentication system that is secure and properly integrated into HustleHub+. The backend is developed in Node.js and Express and utilizes bcrypt password hashing, JWT as an authentication system, input validation, HTTPS and protected routes and controlled error handling. Later, it can be expanded to support persistent MongoDB storage and extra platform capabilities.
+
+
 
    
 
