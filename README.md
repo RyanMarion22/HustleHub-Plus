@@ -15,7 +15,8 @@ The outside-facing application layer is called the Express API. The authenticati
 3. Backend Structure 
 <img width="627" height="194" alt="image" src="https://github.com/user-attachments/assets/0436807d-6c41-4580-ab88-b4fe739e5380" />
 
-4. Authentication 
+4. Authentication
+   
 Registration: POST /api/auth/register validates the request, checks for an existing email and hashes the password Use bcrypt prior to storing the user. No passwords are ever stored or returned in plaintext.
 Login: POST /api/auth/login checks the password against the bcrypt hashed password that is stored. Valid credentials result. Specifying the user ID and role in a JWT.
 
