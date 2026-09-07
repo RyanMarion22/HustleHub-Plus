@@ -1,2 +1,5 @@
 System Overview
 HustleHub+ is an online client/freelancer matchmaking platform. The base of secure user registration and authentication is provided by the Part 1 backend. It is written in JavaScript with the Node.js and Express frameworks, and implements temporary in-memory storage for users (as required by the assessment). 
+
+The users can sign up as clients or freelance and log in via a secure login system.
+Intended users: Clients post jobs and freelancers browse and complete jobs. The client or freelancer roles are the only roles that can be registered in the request, and an unexpected privileged role like admin cannot be registered.
