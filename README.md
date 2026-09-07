@@ -24,6 +24,10 @@ JWT Authentication: Protected requests are made using a Bearer token. The /api/a
    
    <img width="501" height="387" alt="image" src="https://github.com/user-attachments/assets/1940914a-6aac-40e5-bfb5-76e37a9ed5c2" />
 
+6. Input Validation and error handling 
+The name, email and password and role are validated during the registration process. The required length and complexity should be adhered to in the password and the role should be client or freelancer. Login: validates the email and password fields. The invalid requests are rejected and returned without processing, and the duplicate email addresses return a conflict response.
+Additionally, the server supports incorrect routes, invalid JSON, giant request bodies, and errors. Internal details like stack traces, file paths and configuration values are not available in an API to its clients. If authentication fails, controlled messages employ the same generic credential error for an unknown email address and incorrect password. 
+
    
 
 
