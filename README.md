@@ -12,6 +12,7 @@ ExpressJS, a server-side framework used for building APIs; React, a client-side 
 The outside-facing application layer is called the Express API. The authentication, validation and error handling takes place on the back-end boundary, and user data is retrieved via the model boundary.
 
 3. Backend Structure 
+<img width="627" height="194" alt="image" src="https://github.com/user-attachments/assets/0436807d-6c41-4580-ab88-b4fe739e5380" />
 
 
 
