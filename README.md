@@ -12,12 +12,6 @@ ExpressJS, a server-side framework used for building APIs; React, a client-side 
 The outside-facing application layer is called the Express API. The authentication, validation and error handling takes place on the back-end boundary, and user data is retrieved via the model boundary.
 
 3. Backend Structure 
-File/Folder	Purpose
-Controller/authController.js	Handles registration, login, password and JWT generation
-Middleware/validators.js	Validates incoming registration and login data
-Middles/authMiddleware.js	Verifies JWTs for protected routes
-Models/User.js	Provides JWTs for protected routes
-Routes/authRoutes.js	Defines authentication 
-Server.js	Configures Express, HTTPS, middleware, routes and centralized error handling.  
+
 
 
