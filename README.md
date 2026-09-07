@@ -32,6 +32,8 @@ Additionally, the server supports incorrect routes, invalid JSON, giant request 
 
    <img width="507" height="178" alt="image" src="https://github.com/user-attachments/assets/4411347a-0ffc-4d13-8bce-a9a5032958ce" />
 
+This is a good example of successful and failed login and register requests, JWT protected profile access, validation errors, duplicate register processing, and undefined routes and actions. malformed-request handling
+
 
    
 
