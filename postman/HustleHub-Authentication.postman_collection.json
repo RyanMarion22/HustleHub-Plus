@@ -1,0 +1,717 @@
+{
+  "info": {
+    "_postman_id": "8191c294-da87-4566-af85-17898c98f38f",
+    "name": "HustleHub Part 2 - Authentication",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "56885126",
+    "_collection_link": "https://go.postman.co/collection/56885126-8191c294-da87-4566-af85-17898c98f38f?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Authentication and Roles",
+      "item": [
+        {
+          "name": "01 - Register Client",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Generate a new email each time this registration request runs.\r\nconst uniqueId = pm.variables.replaceIn('{{$guid}}');\r\n\r\npm.collectionVariables.set(\r\n  'clientEmail',\r\n  `client.${uniqueId}@example.com`\r\n);\r\n\r\n// This is a dummy password used only for test accounts.\r\npm.collectionVariables.set('clientPassword', 'ClientTest2026!');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const hustleResponse = pm.response.json();",
+                  "",
+                  "pm.test('Registration is successful', function () {",
+                  "  pm.expect(hustleResponse.success).to.eql(true);",
+                  "  pm.expect(hustleResponse.message).to.eql('User registered successfully.');",
+                  "});",
+                  "",
+                  "pm.test('User has a MongoDB ID', function () {",
+                  "  pm.expect(hustleResponse.user.id).to.match(/^[a-f0-9]{24}$/i);",
+                  "});",
+                  "",
+                  "pm.test('Email matches the registration request', function () {",
+                  "  pm.expect(hustleResponse.user.email).to.eql(",
+                  "    pm.collectionVariables.get('clientEmail')",
+                  "  );",
+                  "});",
+                  "",
+                  "pm.test('User role is client', function () {",
+                  "  pm.expect(hustleResponse.user.role).to.eql('client');",
+                  "});",
+                  "",
+                  "pm.test('Password is not included in the response', function () {",
+                  "  pm.expect(hustleResponse).not.to.have.property('password');",
+                  "  pm.expect(hustleResponse.user).not.to.have.property('password');",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201 && hustleResponse.user) {",
+                  "  pm.collectionVariables.set('clientId', hustleResponse.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"Test Client\",\r\n  \"email\": \"{{clientEmail}}\",\r\n  \"password\": \"{{clientPassword}}\",\r\n  \"role\": \"client\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "02 - Login Client",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset('clientToken');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const hustleResponse = pm.response.json();",
+                  "",
+                  "pm.test('Login is successful', function () {",
+                  "  pm.expect(hustleResponse.success).to.eql(true);",
+                  "  pm.expect(hustleResponse.message).to.eql('Login successful.');",
+                  "});",
+                  "",
+                  "pm.test('A token is returned', function () {",
+                  "  pm.expect(hustleResponse.token).to.be.a('string').and.not.empty;",
+                  "  pm.expect(hustleResponse.token.split('.')).to.have.lengthOf(3);",
+                  "});",
+                  "",
+                  "pm.test('User ID matches the registered client', function () {",
+                  "  pm.expect(hustleResponse.user.id).to.eql(",
+                  "    pm.collectionVariables.get('clientId')",
+                  "  );",
+                  "});",
+                  "",
+                  "pm.test('Email and role match the client', function () {",
+                  "  pm.expect(hustleResponse.user.email).to.eql(",
+                  "    pm.collectionVariables.get('clientEmail')",
+                  "  );",
+                  "  pm.expect(hustleResponse.user.role).to.eql('client');",
+                  "});",
+                  "",
+                  "pm.test('Password is not included in the response', function () {",
+                  "  pm.expect(hustleResponse).not.to.have.property('password');",
+                  "  pm.expect(hustleResponse.user).not.to.have.property('password');",
+                  "});",
+                  "",
+                  "if (",
+                  "  pm.response.code === 200 &&",
+                  "  hustleResponse.success === true &&",
+                  "  typeof hustleResponse.token === 'string' &&",
+                  "  hustleResponse.token.length > 0",
+                  ") {",
+                  "  pm.collectionVariables.set('clientToken', hustleResponse.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"{{clientEmail}}\",\r\n  \"password\": \"{{clientPassword}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "03 - Client Profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const hustleResponse = pm.response.json();",
+                  "",
+                  "pm.test('Protected route access is granted', function () {",
+                  "  pm.expect(hustleResponse.message).to.eql('You accessed a protected route!');",
+                  "});",
+                  "",
+                  "pm.test('Profile ID matches the registered client', function () {",
+                  "  pm.expect(hustleResponse.user.id).to.eql(",
+                  "    pm.collectionVariables.get('clientId')",
+                  "  );",
+                  "});",
+                  "",
+                  "pm.test('Profile email matches the registered client', function () {",
+                  "  pm.expect(hustleResponse.user.email).to.eql(",
+                  "    pm.collectionVariables.get('clientEmail')",
+                  "  );",
+                  "});",
+                  "",
+                  "pm.test('Profile role is client', function () {",
+                  "  pm.expect(hustleResponse.user.role).to.eql('client');",
+                  "});",
+                  "",
+                  "pm.test('Password is not included in the response', function () {",
+                  "  pm.expect(hustleResponse).not.to.have.property('password');",
+                  "  pm.expect(hustleResponse.user).not.to.have.property('password');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "04 - Profile Without Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401 Unauthorized', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "const hustleResponse = pm.response.json();",
+                  "",
+                  "pm.test('Request is unsuccessful', function () {",
+                  "  pm.expect(hustleResponse.success).to.eql(false);",
+                  "});",
+                  "",
+                  "pm.test('Response explains that a token is required', function () {",
+                  "  pm.expect(hustleResponse.message).to.eql(",
+                  "    'A Bearer token is required. Please log in.'",
+                  "  );",
+                  "});",
+                  "",
+                  "pm.test('No user details or token are exposed', function () {",
+                  "  pm.expect(hustleResponse).not.to.have.property('user');",
+                  "  pm.expect(hustleResponse).not.to.have.property('token');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "profile"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "05 - Profile With Invalid Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401 Unauthorized', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "const hustleResponse = pm.response.json();",
+                  "",
+                  "pm.test('Request is unsuccessful', function () {",
+                  "  pm.expect(hustleResponse.success).to.eql(false);",
+                  "});",
+                  "",
+                  "pm.test('Invalid token message is returned', function () {",
+                  "  pm.expect(hustleResponse.message).to.eql(",
+                  "    'Invalid or expired token. Please log in again.'",
+                  "  );",
+                  "});",
+                  "",
+                  "pm.test('No user details or token are exposed', function () {",
+                  "  pm.expect(hustleResponse).not.to.have.property('user');",
+                  "  pm.expect(hustleResponse).not.to.have.property('token');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "invalid-test-token",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "06 - Duplicate Registration",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409 Conflict', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "const hustleResponse = pm.response.json();",
+                  "",
+                  "pm.test('Registration is unsuccessful', function () {",
+                  "  pm.expect(hustleResponse.success).to.eql(false);",
+                  "});",
+                  "",
+                  "pm.test('Duplicate email message is returned', function () {",
+                  "  pm.expect(hustleResponse.message).to.eql(",
+                  "    'An account with this email already exists.'",
+                  "  );",
+                  "});",
+                  "",
+                  "pm.test('No user details or token are returned', function () {",
+                  "  pm.expect(hustleResponse).not.to.have.property('user');",
+                  "  pm.expect(hustleResponse).not.to.have.property('token');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"Test Client\",\r\n  \"email\": \"{{clientEmail}}\",\r\n  \"password\": \"{{clientPassword}}\",\r\n  \"role\": \"client\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "07 - Login With Wrong Password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401 Unauthorized', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "const hustleResponse = pm.response.json();",
+                  "",
+                  "pm.test('Login is unsuccessful', function () {",
+                  "  pm.expect(hustleResponse.success).to.eql(false);",
+                  "});",
+                  "",
+                  "pm.test('Generic invalid credentials message is returned', function () {",
+                  "  pm.expect(hustleResponse.message).to.eql('Invalid email or password.');",
+                  "});",
+                  "",
+                  "pm.test('No token or user details are returned', function () {",
+                  "  pm.expect(hustleResponse).not.to.have.property('token');",
+                  "  pm.expect(hustleResponse).not.to.have.property('user');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"{{clientEmail}}\",\r\n  \"password\": \"IncorrectPassword2026!\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "08 - Block Admin Registration",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "const hustleResponse = pm.response.json();",
+                  "",
+                  "pm.test('Registration is unsuccessful', function () {",
+                  "  pm.expect(hustleResponse.success).to.eql(false);",
+                  "  pm.expect(hustleResponse.message).to.eql('Validation failed.');",
+                  "});",
+                  "",
+                  "pm.test('Admin role is rejected by validation', function () {",
+                  "  pm.expect(hustleResponse.errors).to.be.an('array');",
+                  "",
+                  "  const roleError = hustleResponse.errors.find(",
+                  "    (error) => error.field === 'role'",
+                  "  );",
+                  "",
+                  "  pm.expect(roleError).to.exist;",
+                  "  pm.expect(roleError.message).to.eql(",
+                  "    'Role must be either client or freelancer.'",
+                  "  );",
+                  "});",
+                  "",
+                  "pm.test('No user details or token are returned', function () {",
+                  "  pm.expect(hustleResponse).not.to.have.property('user');",
+                  "  pm.expect(hustleResponse).not.to.have.property('token');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"Test Admin\",\r\n  \"email\": \"blocked.admin.{{$guid}}@example.com\",\r\n  \"password\": \"AdminTest2026!\",\r\n  \"role\": \"admin\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "09 - Block Client From Admin Route",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403 Forbidden', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "const hustleResponse = pm.response.json();",
+                  "",
+                  "pm.test('Request is unsuccessful', function () {",
+                  "  pm.expect(hustleResponse.success).to.eql(false);",
+                  "});",
+                  "",
+                  "pm.test('Permission denied message is returned', function () {",
+                  "  pm.expect(hustleResponse.message).to.eql(",
+                  "    'You do not have permission to perform this action.'",
+                  "  );",
+                  "});",
+                  "",
+                  "pm.test('Admin access is not granted', function () {",
+                  "  pm.expect(hustleResponse).not.to.have.property('user');",
+                  "  pm.expect(hustleResponse.message).not.to.eql('Admin access granted.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/admin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "admin"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "10 - Allow Client Access",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const hustleResponse = pm.response.json();",
+                  "",
+                  "pm.test('Request is successful', function () {",
+                  "  pm.expect(hustleResponse.success).to.eql(true);",
+                  "});",
+                  "",
+                  "pm.test('Client access is granted', function () {",
+                  "  pm.expect(hustleResponse.message).to.eql('Client access granted.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/client",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "client"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "json_web_token_13tx",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_0u93",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_0fyk",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_14wu",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_0svn",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_0qin",
+      "secret": true
+    },
+    {
+      "key": "baseUrl",
+      "value": "https://localhost:5000"
+    },
+    {
+      "key": "clientEmail",
+      "value": ""
+    },
+    {
+      "key": "clientPassword",
+      "value": ""
+    },
+    {
+      "key": "clientId",
+      "value": ""
+    },
+    {
+      "key": "clientToken",
+      "value": ""
+    }
+  ]
+}
