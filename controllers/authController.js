@@ -1,90 +1,142 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const UserModel = require('../models/User');
+const User = require('../models/User');
 
-// Handles POST /api/auth/register
+// Return only information that is safe to send to the frontend.
+const publicUser = (user) => ({
+  id: user._id.toString(),
+  name: user.name,
+  email: user.email,
+  role: user.role
+});
+
+// POST /api/auth/register
 const register = async (req, res) => {
   try {
-    const { name, email, password, role } = req.body;
+    const { name, email, password } = req.body;
+    const role = req.body.role ?? 'client';
 
-    const existingUser = UserModel.findByEmail(email);
+    // Public registration must never create an admin.
+    if (!['client', 'freelancer'].includes(role)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Role must be either client or freelancer.'
+      });
+    }
+
+    // bcrypt only uses the first 72 bytes of a password.
+    if (Buffer.byteLength(password, 'utf8') > 72) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password is too long. Please use a shorter password.'
+      });
+    }
+
+    const existingUser = await User.findOne({ email });
+
     if (existingUser) {
       return res.status(409).json({
         success: false,
-        message: 'An account with this email already exists.' });
+        message: 'An account with this email already exists.'
+      });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    const newUser = UserModel.create({
+    const newUser = await User.create({
       name,
       email,
       password: hashedPassword,
       role
     });
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: 'User registered successfully.',
-      user: {
-        id: newUser.id,
-        name: newUser.name,
-        email: newUser.email,
-        role: newUser.role
-      }
+      user: publicUser(newUser)
     });
-
   } catch (error) {
-    res.status(500).json({ 
-       success: false,
-      message: 'Something went wrong during registration.' });
+    // Also handles simultaneous registrations with the same email.
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: 'An account with this email already exists.'
+      });
+    }
+
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({
+        success: false,
+        message: 'Please check your registration details.'
+      });
+    }
+
+    console.error('Registration failed:', error.name);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Something went wrong during registration.'
+    });
   }
 };
 
-// Handles POST /api/auth/login
+// POST /api/auth/login
 const login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    // Find the user by email
-    const user = UserModel.findByEmail(email);
-
-   
-    if (!user) {
-      return res.status(401).json({ message: 'Invalid email or password.' });
-    }
-
-    // Compare the plain-text password from the request against the stored hash
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
-      return res.status(401).json({ 
+    if (Buffer.byteLength(password, 'utf8') > 72) {
+      return res.status(401).json({
         success: false,
-        message: 'Invalid email or password.' });
+        message: 'Invalid email or password.'
+      });
     }
 
-    
+    // Password hashes are excluded by default in the User model.
+    // Login explicitly requests the hash so bcrypt can check it.
+    const user = await User.findOne({ email }).select('+password');
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email or password.'
+      });
+    }
+
+    const isMatch = await bcrypt.compare(password, user.password);
+
+    if (!isMatch) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email or password.'
+      });
+    }
+
     const token = jwt.sign(
-      { id: user.id, role: user.role },
+      {
+        id: user._id.toString(),
+        role: user.role
+      },
       process.env.JWT_SECRET,
-      { expiresIn: '1h' }
+      {
+        algorithm: 'HS256',
+        expiresIn: '1h'
+      }
     );
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: 'Login successful.',
       token,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role
-      }
+      user: publicUser(user)
     });
-
   } catch (error) {
-    res.status(500).json({ 
-       success: false,
-      message: 'Something went wrong during login.' });
+    console.error('Login failed:', error.name);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Something went wrong during login.'
+    });
   }
 };
 

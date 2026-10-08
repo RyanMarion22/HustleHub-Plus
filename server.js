@@ -1,3 +1,5 @@
+
+
 require('dotenv').config();
 
 const express = require('express');
@@ -6,6 +8,7 @@ const https = require('https');
 const fs = require('fs');
 
 const authRoutes = require('./routes/authRoutes');
+const connectDB = require('./config/db');
 
 const app = express();
 
@@ -69,7 +72,21 @@ const httpsOptions = {
 // Port
 const PORT = process.env.PORT || 5000;
 
-// Start HTTPS server
-https.createServer(httpsOptions, app).listen(PORT, () => {
-  console.log(`HTTPS server running at https://localhost:${PORT}`);
-});
+
+// Connect to MongoDB before starting the HTTPS server
+const startServer = async () => {
+  try {
+    await connectDB();
+
+    https.createServer(httpsOptions, app).listen(PORT, () => {
+      console.log(`HTTPS server running at https://localhost:${PORT}`);
+    });
+  } catch (error) {
+    console.error('Database connection failed. Server was not started.');
+    console.error('Error type:', error.name);
+    console.error('Check MONGO_URI, database credentials and Atlas network access.');
+    process.exit(1);
+  }
+};
+
+startServer();
