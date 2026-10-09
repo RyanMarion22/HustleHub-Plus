@@ -288,13 +288,40 @@ npm.cmd run build
 ### Current functionality
 
 - Home page and shared navigation.
-- Placeholder Login and Register pages.
+- Client and freelancer registration connected to the backend.
+- Login with backend validation and error messages.
+- Protected profile page displaying the user's name, email and role.
+- Navigation that changes according to login state.
+- Logout and redirection to Login for unauthenticated profile access.
 - Local HTTPS and backend API forwarding.
 
-Login and registration forms are still being implemented.
+### Authentication behaviour
+
+The frontend holds the login token in memory. Navigation within the
+application preserves the session. Refreshing or closing the page
+requires the user to log in again.
+
+Protected API requests send the token using the Bearer authorization
+header. The backend verifies tokens and enforces permissions.
+
+Logout clears the frontend session; it does not revoke an already
+issued token on the backend.
+
+### Frontend verification
+
+The following checks passed manually:
+
+- Registration and login.
+- Loading the protected profile.
+- Navigation changes after login and logout.
+- Redirecting logged-out users away from the profile.
+- Rejecting incorrect passwords.
+- Rejecting duplicate registration.
+- Displaying weak-password validation errors.
+
+The production build also passed using `npm.cmd run build`.
+
 Production hosting and API forwarding require separate configuration.
-
-
    
 
 

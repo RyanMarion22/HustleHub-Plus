@@ -1,6 +1,10 @@
 import { Route, Routes } from "react-router";
 import Navbar from "./components/Navbar";
 import Home from "./pages/Home";
+import Register from "./pages/Register";
+import Login from "./pages/Login";
+import ProtectedRoute from "./components/ProtectedRoute";
+import Profile from "./pages/Profile";
 
 export default function App() {
   return (
@@ -11,15 +15,18 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
 
-          <Route
-            path="/login"
-            element={<h1>Log in — coming soon</h1>}
-          />
+        <Route path="/login" element={<Login />} />
 
-          <Route
-            path="/register"
-            element={<h1>Register — coming soon</h1>}
-          />
+         <Route path="/register" element={<Register />} />
+
+         <Route
+  path="/profile"
+  element={
+    <ProtectedRoute>
+      <Profile />
+    </ProtectedRoute>
+  }
+/>
 
           <Route
             path="*"
