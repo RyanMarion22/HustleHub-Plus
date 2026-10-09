@@ -38,13 +38,17 @@ export default function Login() {
     return (
       <section className="auth-card">
         <h1>Welcome, {user.name}</h1>
+
         <p role="status">You are logged in successfully.</p>
+
         <p>
-            <p>
-             <Link to="/profile">View my profile</Link>
-            </p>
+          <Link to="/profile">View my profile</Link>
+        </p>
+
+        <p>
           <strong>Account type:</strong> {user.role}
         </p>
+
         <div className="auth-fields">
           <button type="button" onClick={signOut}>
             Log out
@@ -62,6 +66,7 @@ export default function Login() {
       {error && (
         <div className="form-error" role="alert">
           <p>{error}</p>
+
           {validationErrors.length > 0 && (
             <ul>
               {validationErrors.map((item, index) => (
