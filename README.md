@@ -322,7 +322,39 @@ The following checks passed manually:
 The production build also passed using `npm.cmd run build`.
 
 Production hosting and API forwarding require separate configuration.
-   
+
+
+### Automated frontend tests
+
+Frontend tests use Vitest and React Testing Library.
+
+From the main project folder, run:
+
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd test
+```
+
+To rerun tests automatically while editing:
+
+```powershell
+npm.cmd run test:watch
+```
+
+The authentication test suite contains 10 tests covering:
+
+- Registration form rendering and successful submission.
+- Duplicate-email and validation-error messages.
+- Login form rendering, successful login and rejected credentials.
+- Logout and clearing the login form.
+- Protected-route access and redirection for logged-out users.
+
+All 10 tests passed across 3 test files.
+
+Backend responses are mocked in the form tests. These tests do not
+require the backend or MongoDB to run and do not create database records.
+Backend behaviour is tested separately using Postman and Newman.
 
 
 
