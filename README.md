@@ -248,6 +248,52 @@ The completed authentication backend will support the group's remaining work:
 - Expanded integration tests, final documentation and demonstration video.
 
 
+## React frontend setup
+
+The React frontend is in the `frontend` folder.
+
+### Run locally
+
+1. Configure the backend `.env` using `.env.example`.
+2. Prepare `cert/localhost.pem` and `cert/localhost-key.pem`.
+   The local certificate must be trusted by your browser.
+3. Start the backend from the main project folder:
+
+   ```powershell
+   npm.cmd ci
+   npm.cmd start
+   ```
+
+4. Open a second terminal from the main project folder:
+
+   ```powershell
+   cd frontend
+   npm.cmd ci
+   npm.cmd run dev
+   ```
+
+5. Open https://localhost:5173.
+
+The frontend development server forwards `/api` requests to
+https://localhost:5000 with certificate verification enabled.
+
+### Build
+
+From the `frontend` folder:
+
+```powershell
+npm.cmd run build
+```
+
+### Current functionality
+
+- Home page and shared navigation.
+- Placeholder Login and Register pages.
+- Local HTTPS and backend API forwarding.
+
+Login and registration forms are still being implemented.
+Production hosting and API forwarding require separate configuration.
+
 
    
 
