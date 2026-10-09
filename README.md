@@ -4,7 +4,7 @@ YouTube link: https://youtu.be/CDFw9lACmdw
 HustleHub+ is an online client/freelancer matchmaking platform. The base of secure user registration and authentication is provided by the Part 1 backend. It is written in JavaScript with the Node.js and Express frameworks, and implements temporary in-memory storage for users (as required by the assessment). 
 
 The users can sign up as clients or freelance and log in via a secure login system.
-Intended users: Clients post jobs and freelancers browse and complete jobs. The client or freelancer roles are the only roles that can be registered in the request, and an unexpected privileged role like admin cannot be registered.
+Intended users:Freelancers advertise services as gigs, and clients browse and book those services. The client or freelancer roles are the only roles that can be registered in the request, and an unexpected privileged role like admin cannot be registered.
 
 2. System Architecture
 HustleHub+ is built using the MERN stack: MongoDB for persistence later in the development process,
@@ -40,6 +40,212 @@ This is a good example of successful and failed login and register requests, JWT
 
 8. Conclusion
 The Part 1 implementation sets the groundwork for an authentication system that is secure and properly integrated into HustleHub+. The backend is developed in Node.js and Express and utilizes bcrypt password hashing, JWT as an authentication system, input validation, HTTPS and protected routes and controlled error handling. Later, it can be expanded to support persistent MongoDB storage and extra platform capabilities.
+
+
+---
+
+# Part 2 Progress — Database and Authentication
+
+This section documents the completed Part 2 authentication work. The sections above describe the original Part 1 implementation.
+
+## MongoDB Integration
+
+The temporary in-memory user storage has been replaced with MongoDB Atlas.
+
+User accounts are stored in the `hustlehub` database and remain available after the backend restarts.
+
+The Mongoose User model stores the user's name, email, password hash, role and timestamps. A unique email index prevents duplicate accounts.
+
+## Authentication and Role-Based Access
+
+Registration and login now use MongoDB.
+
+- Public registration permits only client and freelancer accounts.
+- Passwords are hashed using bcrypt before storage.
+- Successful login returns a JWT that expires after one hour.
+- Protected routes verify the JWT and retrieve the current user from MongoDB.
+- Authorisation uses the user's current database role.
+- Passwords and password hashes are excluded from API responses.
+
+The reusable middleware provides:
+
+- `protect`: requires a valid JWT and an existing database user.
+- `authorize`: allows only the roles specified by a route.
+
+| Method | Endpoint | Access |
+|---|---|---|
+| POST | `/api/auth/register` | Public; client or freelancer registration |
+| POST | `/api/auth/login` | Public |
+| GET | `/api/auth/profile` | Any authenticated user |
+| GET | `/api/auth/client` | Client only |
+| GET | `/api/auth/freelancer` | Freelancer only |
+| GET | `/api/auth/admin` | Admin only |
+
+The role-check routes demonstrate access restrictions. Marketplace routes must also enforce ownership so users cannot modify another user's gigs or access private bookings.
+
+## Admin Account Setup
+
+Admin accounts cannot be created through public registration.
+
+A controlled setup script is provided:
+
+```powershell
+node scripts/createAdmin.js
+```
+
+Before running it, temporarily configure `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the local `.env` file.
+
+The script validates the settings, hashes the password and creates the admin. It refuses to overwrite or promote an existing account with the same email.
+
+Remove the temporary admin settings from `.env` after successful creation and retain the credentials privately.
+
+## Additional Backend Files
+
+| File | Purpose |
+|---|---|
+| `config/db.js` | Connects the backend to MongoDB Atlas. |
+| `models/User.js` | Defines the persistent user model. |
+| `scripts/createAdmin.js` | Creates an admin account through the terminal. |
+| `.env.example` | Shows the required configuration without real credentials. |
+| `postman/HustleHub-Authentication.postman_collection.json` | Contains automated authentication requests and tests. |
+
+## Running the Updated Backend
+
+### 1. Install dependencies
+
+From the project root:
+
+```powershell
+npm.cmd ci
+```
+
+### 2. Configure environment variables
+
+Copy `.env.example` to a file named `.env` in the project root.
+
+Supply real values for:
+
+- `PORT`: normally `5000`.
+- `JWT_SECRET`: a long, randomly generated secret.
+- `MONGO_URI`: the MongoDB connection string targeting `hustlehub`.
+
+A JWT secret can be generated with:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Each teammate needs an authorised database user and their public IP address added to the Atlas IP access list.
+
+Special characters in the connection-string password must be percent-encoded. Do not commit `.env` or real credentials.
+
+### 3. Configure local HTTPS
+
+The backend expects these files:
+
+```text
+cert/localhost.pem
+cert/localhost-key.pem
+```
+
+The certificate must be valid for `localhost` and match the private key. These files are excluded from GitHub and must be configured locally using the group's HTTPS setup procedure.
+
+### 4. Start the backend
+
+```powershell
+npm.cmd start
+```
+
+Expected output:
+
+```text
+MongoDB connected successfully: hustlehub
+HTTPS server running at https://localhost:5000
+```
+
+For automatic restarts during development:
+
+```powershell
+npm.cmd run dev
+```
+
+## Using the Authentication Middleware
+
+Other backend features can import:
+
+```javascript
+const { protect, authorize } = require('../middleware/authMiddleware');
+```
+
+Apply `protect` before `authorize`.
+
+After authentication, `req.user` contains the user's `id`, `name`, `email` and current `role`.
+
+Use `req.user.id` when checking ownership. A role check alone does not prove that a resource belongs to the user.
+
+## Automated Authentication Testing
+
+The Postman collection includes 10 requests and 45 assertions covering:
+
+- Client registration and login.
+- Authenticated profile access.
+- Rejection of missing and invalid tokens.
+- Duplicate registration rejection.
+- Incorrect password rejection.
+- Rejection of public admin registration.
+- Rejection of client access to the admin route.
+- Successful access to the client route.
+
+Requests run in numbered order. Registration generates a unique test email, and login saves a token for later requests.
+
+Each complete run creates a dummy client account in the configured database.
+
+### Running Newman
+
+Keep the backend running in one terminal. In a second terminal, run:
+
+```powershell
+npx.cmd newman run "postman/HustleHub-Authentication.postman_collection.json" --ssl-extra-ca-certs "cert/localhost.pem"
+```
+
+This command was verified with the project's current self-signed certificate. If using a certificate issued by a separate local certificate authority, supply that authority's public certificate instead.
+
+Verified on 8 October 2026:
+
+| Result | Total |
+|---|---:|
+| Requests executed | 10 |
+| Assertions passed | 45 |
+| Failures | 0 |
+
+Freelancer and admin role restrictions were also checked manually. These manual checks are not all included in the automated collection.
+
+Screenshots and test execution evidence are submitted separately.
+
+## Dependency Audit Findings
+
+On 8 October 2026, the production dependency check:
+
+```powershell
+npm.cmd audit --omit=dev
+```
+
+reported 0 known vulnerabilities.
+
+The full audit reported 19 vulnerabilities in the Newman development dependency chain. Newman version 6.2.2 was used.
+
+The normal audit fix did not resolve these findings. The suggested forced fix would downgrade Newman and was not applied. These findings remain unresolved and require review as dependencies change.
+
+## Work Still in Progress
+
+The completed authentication backend will support the group's remaining work:
+
+- React frontend, including registration and login pages.
+- Frontend automated tests.
+- Gig management and ownership checks.
+- Bookings, transactions and freelancer income tracking.
+- Rate limiting, security headers, CSP and additional input protection.
+- Expanded integration tests, final documentation and demonstration video.
 
 
 
