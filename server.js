@@ -1,16 +1,51 @@
-
-
 require('dotenv').config();
 
+const helmet = require('helmet');
+const { rateLimit } = require('express-rate-limit');
 const express = require('express');
 const cors = require('cors');
 const https = require('https');
 const fs = require('fs');
 
 const authRoutes = require('./routes/authRoutes');
+const gigRoutes = require('./routes/gigRoutes');
 const connectDB = require('./config/db');
 
 const app = express();
+
+app.disable('x-powered-by');
+
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'"],
+      imgSrc: ["'self'", 'data:', 'https:'],
+      connectSrc: ["'self'", 'https:', 'http://localhost:5000'],
+      objectSrc: ["'none'"],
+      baseUri: ["'self'"],
+      frameAncestors: ["'none'"]
+    }
+  }
+}));
+
+app.use(express.json({ limit: '10kb' }));
+
+app.use(cors({
+  origin: process.env.FRONTEND_ORIGIN || 'http://localhost:5173'
+}));
+
+const gigWriteLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many gig management requests. Please try again later.'
+  }
+});
 
 // Middleware
 app.use(express.json({ limit: '10kb' }));
@@ -26,6 +61,7 @@ app.get('/', (req, res) => {
 
 // Authentication routes
 app.use('/api/auth', authRoutes);
+app.use('/api/gigs', gigWriteLimiter, gigRoutes);
 
 // 404 handler
 app.use((req, res) => {

@@ -1,0 +1,334 @@
+const mongoose = require('mongoose');
+const Gig = require('../models/Gig');
+
+const allowedFields = [
+'title',
+'description',
+'category',
+'price',
+'deliveryDays',
+'status'
+];
+
+const sanitiseText = (value) => {
+if (typeof value !== 'string') return value;
+
+// Remove HTML tags and trim whitespace.
+// React also escapes ordinary text when rendering it.
+return value
+.replace(/<[^>]*>/g, '')
+.trim();
+};
+
+function validateGig(body, isUpdate = false) {
+const errors = [];
+const required = ['title', 'description', 'category', 'price', 'deliveryDays'];
+
+for (const field of required) {
+if (!isUpdate && body[field] === undefined) {
+errors.push(`${field} is required.`);
+}
+}
+
+const title = sanitiseText(body.title);
+const description = sanitiseText(body.description);
+const category = sanitiseText(body.category);
+
+if (title !== undefined &&
+(typeof title !== 'string' || title.length < 5 || title.length > 100)) {
+errors.push('Title must be between 5 and 100 characters.');
+}
+
+if (description !== undefined &&
+(typeof description !== 'string' ||
+description.length < 20 || description.length > 2000)) {
+errors.push('Description must be between 20 and 2000 characters.');
+}
+
+const categories = [
+'Web Development',
+'Graphic Design',
+'Writing',
+'Marketing',
+'Video Editing',
+'Programming',
+'Other'
+];
+
+if (category !== undefined && !categories.includes(category)) {
+errors.push('Select a valid gig category.');
+}
+
+if (body.price !== undefined &&
+(typeof body.price !== 'number' ||
+!Number.isFinite(body.price) ||
+body.price < 1 || body.price > 1000000)) {
+errors.push('Price must be between R1 and R1,000,000.');
+}
+
+if (body.deliveryDays !== undefined &&
+(!Number.isInteger(body.deliveryDays) ||
+body.deliveryDays < 1 || body.deliveryDays > 365)) {
+errors.push('Delivery days must be between 1 and 365.');
+}
+
+if (body.status !== undefined &&
+!['active', 'paused'].includes(body.status)) {
+errors.push('Status must be active or paused.');
+}
+
+return {
+errors,
+data: {
+...(title !== undefined && { title }),
+...(description !== undefined && { description }),
+...(category !== undefined && { category }),
+...(body.price !== undefined && { price: body.price }),
+...(body.deliveryDays !== undefined && {
+deliveryDays: body.deliveryDays
+}),
+...(body.status !== undefined && { status: body.status })
+}
+};
+}
+
+// GET /api/gigs
+// Public browsing with optional search and category filters.
+exports.getGigs = async (req, res, next) => {
+try {
+const filter = { status: 'active' };
+
+
+if (req.query.category) {
+  filter.category = req.query.category;
+}
+
+if (req.query.search) {
+  const search = String(req.query.search).trim().slice(0, 100);
+
+  if (search) {
+    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    filter.$or = [
+      { title: { $regex: escaped, $options: 'i' } },
+      { description: { $regex: escaped, $options: 'i' } }
+    ];
+  }
+}
+
+const gigs = await Gig.find(filter)
+  .populate('owner', 'name')
+  .sort({ createdAt: -1 })
+  .limit(100)
+  .lean();
+
+res.json({ success: true, count: gigs.length, gigs });
+
+
+} catch (error) {
+next(error);
+}
+};
+
+// GET /api/gigs/mine
+// A freelancer can only see their own listings here.
+exports.getMyGigs = async (req, res, next) => {
+try {
+const gigs = await Gig.find({ owner: req.user.id })
+.sort({ createdAt: -1 })
+.lean();
+
+
+res.json({ success: true, count: gigs.length, gigs });
+
+
+} catch (error) {
+next(error);
+}
+};
+
+// GET /api/gigs/:id
+exports.getGigById = async (req, res, next) => {
+try {
+if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+return res.status(400).json({
+success: false,
+message: 'Invalid gig ID.'
+});
+}
+
+
+const gig = await Gig.findOne({
+  _id: req.params.id,
+  status: 'active'
+})
+  .populate('owner', 'name')
+  .lean();
+
+if (!gig) {
+  return res.status(404).json({
+    success: false,
+    message: 'Gig not found or unavailable.'
+  });
+}
+
+res.json({ success: true, gig });
+
+
+} catch (error) {
+next(error);
+}
+};
+
+// POST /api/gigs — freelancer only.
+exports.createGig = async (req, res, next) => {
+try {
+const { errors, data } = validateGig(req.body);
+
+
+if (errors.length) {
+  return res.status(400).json({
+    success: false,
+    message: 'Please correct the gig details.',
+    errors
+  });
+}
+
+const gig = await Gig.create({
+  ...data,
+  owner: req.user.id
+});
+
+res.status(201).json({
+  success: true,
+  message: 'Gig created successfully.',
+  gig
+});
+
+
+} catch (error) {
+next(error);
+}
+};
+
+// PATCH /api/gigs/:id — owner only.
+exports.updateGig = async (req, res, next) => {
+try {
+if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+return res.status(400).json({
+success: false,
+message: 'Invalid gig ID.'
+});
+}
+
+
+const suppliedFields = Object.keys(req.body);
+
+if (
+  suppliedFields.length === 0 ||
+  suppliedFields.some(field => !allowedFields.includes(field))
+) {
+  return res.status(400).json({
+    success: false,
+    message: 'The request contains empty or unsupported fields.'
+  });
+}
+
+const { errors, data } = validateGig(req.body, true);
+
+if (errors.length) {
+  return res.status(400).json({
+    success: false,
+    message: 'Please correct the gig details.',
+    errors
+  });
+}
+
+const gig = await Gig.findOneAndUpdate(
+  { _id: req.params.id, owner: req.user.id },
+  { $set: data },
+  { new: true, runValidators: true }
+);
+
+if (!gig) {
+  return res.status(404).json({
+    success: false,
+    message: 'Gig not found or you do not own this gig.'
+  });
+}
+
+res.json({
+  success: true,
+  message: 'Gig updated successfully.',
+  gig
+});
+
+
+} catch (error) {
+next(error);
+}
+};
+
+// DELETE /api/gigs/:id — owner only.
+exports.deleteGig = async (req, res, next) => {
+try {
+if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+return res.status(400).json({
+success: false,
+message: 'Invalid gig ID.'
+});
+}
+
+
+const gig = await Gig.findOneAndDelete({
+  _id: req.params.id,
+  owner: req.user.id
+});
+
+if (!gig) {
+  return res.status(404).json({
+    success: false,
+    message: 'Gig not found or you do not own this gig.'
+  });
+}
+
+res.json({
+  success: true,
+  message: 'Gig deleted successfully.'
+});
+
+
+} catch (error) {
+next(error);
+}
+};
+
+exports.getMyGigById = async (req, res, next) => {
+try {
+if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+return res.status(400).json({
+success: false,
+message: 'Invalid gig ID.'
+});
+}
+
+
+const gig = await Gig.findOne({
+  _id: req.params.id,
+  owner: req.user.id
+}).lean();
+
+if (!gig) {
+  return res.status(404).json({
+    success: false,
+    message: 'Gig not found or you do not own this gig.'
+  });
+}
+
+res.json({ success: true, gig });
+
+
+} catch (error) {
+next(error);
+}
+};

@@ -188,3 +188,238 @@ p {
 .nav-button:hover {
   background: #eef3ff;
 }
+
+.gig-page {
+display: flex;
+flex-direction: column;
+gap: 24px;
+}
+
+.gig-heading {
+display: flex;
+justify-content: space-between;
+align-items: center;
+gap: 20px;
+flex-wrap: wrap;
+}
+
+.gig-heading h1 {
+margin-bottom: 8px;
+}
+
+.eyebrow {
+color: #2457c5;
+font-size: 12px;
+font-weight: 800;
+letter-spacing: 1.5px;
+}
+
+.gig-filters {
+display: grid;
+grid-template-columns: 2fr 1fr;
+gap: 16px;
+padding: 20px;
+background: #ffffff;
+border: 1px solid #dbe3ee;
+border-radius: 12px;
+}
+
+.gig-filters label,
+.gig-form label {
+display: flex;
+flex-direction: column;
+gap: 8px;
+font-weight: 600;
+}
+
+.gig-filters input,
+.gig-filters select,
+.gig-form input,
+.gig-form select,
+.gig-form textarea {
+width: 100%;
+padding: 12px;
+font: inherit;
+border: 1px solid #cbd5e1;
+border-radius: 7px;
+background: white;
+color: #1e293b;
+}
+
+.gig-grid {
+display: grid;
+grid-template-columns: repeat(2, minmax(0, 1fr));
+gap: 20px;
+}
+
+.gig-card {
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+gap: 12px;
+min-width: 0;
+padding: 24px;
+background: #ffffff;
+border: 1px solid #dbe3ee;
+border-radius: 12px;
+box-shadow: 0 3px 12px rgb(15 23 42 / 4%);
+}
+
+.gig-card h2 {
+margin: 0;
+font-size: 21px;
+overflow-wrap: anywhere;
+}
+
+.gig-category {
+display: inline-block;
+padding: 5px 10px;
+border-radius: 20px;
+background: #eef3ff;
+color: #2457c5;
+font-size: 12px;
+font-weight: 700;
+}
+
+.gig-description {
+color: #475569;
+overflow-wrap: anywhere;
+white-space: pre-wrap;
+}
+
+.gig-freelancer,
+.muted {
+color: #64748b;
+font-size: 14px;
+}
+
+.gig-card-footer {
+width: 100%;
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 16px;
+margin-top: auto;
+padding-top: 16px;
+border-top: 1px solid #e2e8f0;
+}
+
+.gig-card-footer > div {
+display: flex;
+flex-direction: column;
+gap: 4px;
+}
+
+.gig-card-footer strong,
+.gig-price-panel strong {
+font-size: 22px;
+color: #142b3d;
+}
+
+.gig-button,
+.gig-form button {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+padding: 11px 17px;
+border: 1px solid #2457c5;
+border-radius: 7px;
+background: #2457c5;
+color: #ffffff;
+font: inherit;
+font-weight: 700;
+cursor: pointer;
+text-decoration: none;
+}
+
+.gig-button:hover,
+.gig-form button:hover {
+background: #1c449a;
+color: #ffffff;
+text-decoration: none;
+}
+
+.gig-details,
+.gig-form-panel {
+max-width: 760px;
+margin: 0 auto;
+padding: 32px;
+background: white;
+border: 1px solid #dbe3ee;
+border-radius: 12px;
+}
+
+.gig-details h1 {
+margin-bottom: 10px;
+}
+
+.gig-price-panel {
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+gap: 8px;
+padding: 20px;
+margin: 24px 0;
+background: #f4f7fb;
+border-radius: 10px;
+}
+
+.gig-long-description {
+white-space: pre-wrap;
+overflow-wrap: anywhere;
+}
+
+.gig-actions {
+display: flex;
+gap: 12px;
+flex-wrap: wrap;
+margin-top: 8px;
+}
+
+.gig-delete-button {
+padding: 10px 16px;
+border: 1px solid #be123c;
+border-radius: 7px;
+background: white;
+color: #be123c;
+font: inherit;
+font-weight: 700;
+cursor: pointer;
+}
+
+.gig-delete-button:hover {
+background: #fff1f2;
+}
+
+.gig-form-panel h1 {
+margin-bottom: 12px;
+}
+
+.gig-form {
+display: flex;
+flex-direction: column;
+gap: 18px;
+margin-top: 24px;
+}
+
+.gig-form button:disabled {
+opacity: 0.65;
+cursor: wait;
+}
+
+@media (max-width: 700px) {
+.gig-grid,
+.gig-filters {
+grid-template-columns: 1fr;
+}
+
+.gig-details,
+.gig-form-panel {
+padding: 22px;
+}
+
+.gig-card-footer {
+align-items: flex-start;
+flex-direction: column;
+}
+}

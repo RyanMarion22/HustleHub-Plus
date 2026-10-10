@@ -1,40 +1,45 @@
-import { NavLink, useNavigate } from "react-router";
-import { useAuth } from "../context/AuthContext";
+import { NavLink, useNavigate } from 'react-router';
+import { useAuth } from '../context/AuthContext';
 
 export default function Navbar() {
-  const { isAuthenticated, signOut } = useAuth();
-  const navigate = useNavigate();
+const { user, isAuthenticated, signOut } = useAuth();
+const navigate = useNavigate();
 
-  function handleLogout() {
-    signOut();
-    navigate("/login", { replace: true });
-  }
+function handleLogout() {
+signOut();
+navigate('/login', { replace: true });
+}
 
-  return (
-    <header>
-      <nav aria-label="Main navigation">
-        <NavLink to="/" end>
-          HustleHub+
-        </NavLink>
+return ( <header> <nav aria-label="Main navigation"> <NavLink to="/" end>HustleHub+</NavLink> <NavLink to="/gigs">Browse gigs</NavLink>
 
-        {isAuthenticated ? (
-          <>
-            <NavLink to="/profile">My profile</NavLink>
-            <button
-              type="button"
-              className="nav-button"
-              onClick={handleLogout}
-            >
-              Log out
-            </button>
-          </>
-        ) : (
-          <>
-            <NavLink to="/login">Log in</NavLink>
-            <NavLink to="/register">Register</NavLink>
-          </>
+
+    {isAuthenticated && (
+      <>
+        <NavLink to="/profile">My profile</NavLink>
+
+        {user?.role === 'freelancer' && (
+          <NavLink to="/my-gigs">My gigs</NavLink>
         )}
-      </nav>
-    </header>
-  );
+
+        <button
+          type="button"
+          className="nav-button"
+          onClick={handleLogout}
+        >
+          Log out
+        </button>
+      </>
+    )}
+
+    {!isAuthenticated && (
+      <>
+        <NavLink to="/login">Log in</NavLink>
+        <NavLink to="/register">Register</NavLink>
+      </>
+    )}
+  </nav>
+</header>
+
+
+);
 }

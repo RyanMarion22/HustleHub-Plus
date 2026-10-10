@@ -1,0 +1,44 @@
+
+const express = require('express');
+const router = express.Router();
+
+const {
+  getGigs,
+  getMyGigs,
+  getGigById,
+  getMyGigById,
+  createGig,
+  updateGig,
+  deleteGig
+} = require('../controllers/gigController');
+
+const { protect, authorize } = require('../middleware/authMiddleware');
+
+// Public browsing
+router.get('/', getGigs);
+
+// Authenticated freelancer's own gigs
+router.get(
+  '/mine',
+  protect,
+  authorize('freelancer'),
+  getMyGigs
+);
+
+// Authenticated freelancer: fetch one of their own gigs
+router.get(
+  '/mine/:id',
+  protect,
+  authorize('freelancer'),
+  getMyGigById
+);
+
+// Public gig details — keep after the /mine routes
+router.get('/:id', getGigById);
+
+// Freelancer-only management
+router.post('/', protect, authorize('freelancer'), createGig);
+router.patch('/:id', protect, authorize('freelancer'), updateGig);
+router.delete('/:id', protect, authorize('freelancer'), deleteGig);
+
+module.exports = router;

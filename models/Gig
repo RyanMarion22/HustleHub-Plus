@@ -1,0 +1,76 @@
+const mongoose = require('mongoose');
+
+const gigSchema = new mongoose.Schema(
+{
+title: {
+type: String,
+required: true,
+trim: true,
+minlength: 5,
+maxlength: 100
+},
+
+
+description: {
+  type: String,
+  required: true,
+  trim: true,
+  minlength: 20,
+  maxlength: 2000
+},
+
+category: {
+  type: String,
+  required: true,
+  trim: true,
+  enum: [
+    'Web Development',
+    'Graphic Design',
+    'Writing',
+    'Marketing',
+    'Video Editing',
+    'Programming',
+    'Other'
+  ]
+},
+
+price: {
+  type: Number,
+  required: true,
+  min: 1,
+  max: 1000000
+},
+
+deliveryDays: {
+  type: Number,
+  required: true,
+  min: 1,
+  max: 365
+},
+
+owner: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: 'User',
+  required: true,
+  immutable: true,
+  index: true
+},
+
+status: {
+  type: String,
+  enum: ['active', 'paused'],
+  default: 'active'
+}
+
+
+},
+{
+timestamps: true,
+strict: 'throw'
+}
+);
+
+gigSchema.index({ status: 1, createdAt: -1 });
+gigSchema.index({ category: 1, status: 1 });
+
+module.exports = mongoose.model('Gig', gigSchema);

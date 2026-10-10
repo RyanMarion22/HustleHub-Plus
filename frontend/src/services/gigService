@@ -1,0 +1,93 @@
+const API_BASE =
+import.meta.env.VITE_API_BASE_URL || 'https://localhost:5000/api';
+
+async function gigRequest(path, { method = 'GET', token, body } = {}) {
+let response;
+
+try {
+response = await fetch(`${API_BASE}${path}`, {
+method,
+headers: {
+...(body !== undefined && { 'Content-Type': 'application/json' }),
+...(token && { Authorization: `Bearer ${token}` })
+},
+...(body !== undefined && { body: JSON.stringify(body) })
+});
+} catch {
+throw new Error(
+'Could not connect to HustleHub+. Check that the backend is running and its HTTPS certificate is trusted.'
+);
+}
+
+let data;
+
+try {
+data = await response.json();
+} catch {
+throw new Error('The server returned an unexpected response.');
+}
+
+if (!response.ok) {
+const details = Array.isArray(data.errors)
+? ` ${data.errors.join(' ')}`
+: '';
+
+
+const error = new Error(
+  `${data.message || 'The request failed.'}${details}`
+);
+
+error.status = response.status;
+throw error;
+
+
+}
+
+return data;
+}
+
+export function getGigs({ search = '', category = '' } = {}) {
+const params = new URLSearchParams();
+
+if (search.trim()) params.set('search', search.trim());
+if (category) params.set('category', category);
+
+const query = params.toString();
+
+return gigRequest(`/gigs${query ? `?${query}` : ''}`);
+}
+
+export function getGig(id) {
+return gigRequest(`/gigs/${encodeURIComponent(id)}`);
+}
+
+export function getMyGigs(token) {
+return gigRequest('/gigs/mine', { token });
+}
+
+export function createGig(token, gig) {
+return gigRequest('/gigs', {
+method: 'POST',
+token,
+body: gig
+});
+}
+
+export function updateGig(token, id, gig) {
+return gigRequest(`/gigs/${encodeURIComponent(id)}`, {
+method: 'PATCH',
+token,
+body: gig
+});
+}
+
+export function deleteGig(token, id) {
+return gigRequest(`/gigs/${encodeURIComponent(id)}`, {
+method: 'DELETE',
+token
+});
+}
+
+export function getMyGigById(token, id) {
+  return gigRequest(`/gigs/mine/${encodeURIComponent(id)}`, { token });
+}
