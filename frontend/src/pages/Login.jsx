@@ -42,8 +42,28 @@ export default function Login() {
         <p role="status">You are logged in successfully.</p>
 
         <p>
-          <Link to="/profile">View my profile</Link>
-        </p>
+  <Link to="/profile">View my profile</Link>
+</p>
+
+{user.role === "freelancer" && (
+  <div style={{ marginTop: "20px" }}>
+    <h2>Freelancer Dashboard</h2>
+
+    <p>Manage your services and create new gigs.</p>
+
+    <Link to="/my-gigs" className="gig-button">
+      My Gigs
+    </Link>
+
+    <Link
+      to="/gigs/new"
+      className="gig-button"
+      style={{ marginLeft: "10px" }}
+    >
+      + Create Gig
+    </Link>
+  </div>
+)}
 
         <p>
           <strong>Account type:</strong> {user.role}

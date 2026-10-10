@@ -17,9 +17,17 @@ return ( <header> <nav aria-label="Main navigation"> <NavLink to="/" end>HustleH
       <>
         <NavLink to="/profile">My profile</NavLink>
 
-        {user?.role === 'freelancer' && (
-          <NavLink to="/my-gigs">My gigs</NavLink>
-        )}
+        {user?.role === "freelancer" && (
+  <>
+    <NavLink to="/my-gigs">
+      My Gigs
+    </NavLink>
+
+    <NavLink to="/gigs/new">
+      + Create Gig
+    </NavLink>
+  </>
+)}
 
         <button
           type="button"
