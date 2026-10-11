@@ -1,0 +1,77 @@
+
+const express = require('express');
+const { rateLimit } = require('express-rate-limit');
+
+const router = express.Router();
+
+const {
+  createBooking,
+  getMyBookings,
+  getFreelancerBookings,
+  getBookingById
+} = require('../controllers/bookingController');
+
+const {
+  protect,
+  authorize
+} = require('../middleware/authMiddleware');
+
+
+
+
+const bookingLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+
+  message: {
+    success: false,
+    message:
+      'Too many booking attempts. Please try again in 15 minutes.'
+  }
+});
+
+
+
+
+router.use(protect);
+
+
+
+
+router.post(
+  '/',
+  authorize('client'),
+  bookingLimiter,
+  createBooking
+);
+
+
+// GET /api/bookings/mine
+// Clients can only view their own bookings.
+
+router.get(
+  '/mine',
+  authorize('client'),
+  getMyBookings
+);
+
+
+
+router.get(
+  '/freelancer',
+  authorize('freelancer'),
+  getFreelancerBookings
+);
+
+
+
+
+router.get(
+  '/:id',
+  getBookingById
+);
+
+
+module.exports = router;

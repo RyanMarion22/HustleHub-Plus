@@ -29,6 +29,18 @@ return ( <header> <nav aria-label="Main navigation"> <NavLink to="/" end>HustleH
   </>
 )}
 
+{user?.role === 'client' && (
+  <NavLink to="/my-bookings">
+    My Bookings
+  </NavLink>
+)}
+
+{user?.role === 'freelancer' && (
+  <NavLink to="/freelancer/bookings">
+    Bookings & Income
+  </NavLink>
+)}
+
         <button
           type="button"
           className="nav-button"

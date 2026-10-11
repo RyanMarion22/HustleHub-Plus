@@ -1,0 +1,22 @@
+const express = require('express');
+const router = express.Router();
+
+const {
+  getMyTransactions,
+  getFreelancerIncome
+} = require('../controllers/transactionController');
+
+const { protect, authorize } =
+  require('../middleware/authMiddleware');
+
+router.use(protect);
+
+router.get('/mine', authorize('client'), getMyTransactions);
+
+router.get(
+  '/income',
+  authorize('freelancer'),
+  getFreelancerIncome
+);
+
+module.exports = router;

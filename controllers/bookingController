@@ -1,0 +1,148 @@
+const mongoose = require('mongoose');
+const Booking = require('../models/Booking');
+const Transaction = require('../models/Transaction');
+const Gig = require('../models/Gig');
+
+exports.createBooking = async (req, res, next) => {
+  const { gigId } = req.body || {};
+
+  if (!mongoose.isObjectIdOrHexString(gigId)) {
+    return res.status(400).json({
+      success: false,
+      message: 'A valid gig ID is required.'
+    });
+  }
+
+  const session = await mongoose.startSession();
+
+  try {
+    let booking;
+
+    await session.withTransaction(async () => {
+      const gig = await Gig.findOne({
+        _id: gigId,
+        status: 'active'
+      }).session(session);
+
+      if (!gig) {
+        const error = new Error('This gig is unavailable.');
+        error.status = 404;
+        throw error;
+      }
+
+      const [createdBooking] = await Booking.create([{
+        gig: gig._id,
+        client: req.user.id,
+        freelancer: gig.owner,
+        gigTitle: gig.title,
+        amount: gig.price,
+        currency: 'ZAR',
+        status: 'confirmed',
+        paymentStatus: 'simulated_paid'
+      }], { session });
+
+      await Transaction.create([{
+        booking: createdBooking._id,
+        gig: gig._id,
+        client: req.user.id,
+        freelancer: gig.owner,
+        amount: gig.price,
+        currency: 'ZAR',
+        type: 'booking_payment',
+        status: 'simulated_completed'
+      }], { session });
+
+      booking = createdBooking;
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: 'Booking confirmed. Simulated payment completed.',
+      booking
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: 'You have already booked this gig.'
+      });
+    }
+
+    if (error.status) {
+      return res.status(error.status).json({
+        success: false,
+        message: error.message
+      });
+    }
+
+    next(error);
+  } finally {
+    await session.endSession();
+  }
+};
+
+exports.getMyBookings = async (req, res, next) => {
+  try {
+    const bookings = await Booking.find({
+      client: req.user.id
+    })
+      .populate('gig', 'title category status')
+      .populate('freelancer', 'name')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    res.json({ success: true, bookings });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.getFreelancerBookings = async (req, res, next) => {
+  try {
+    const bookings = await Booking.find({
+      freelancer: req.user.id
+    })
+      .populate('gig', 'title category status')
+      .populate('client', 'name')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    res.json({ success: true, bookings });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.getBookingById = async (req, res, next) => {
+  try {
+    if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid booking ID.'
+      });
+    }
+
+    const booking = await Booking.findOne({
+      _id: req.params.id,
+      $or: [
+        { client: req.user.id },
+        { freelancer: req.user.id }
+      ]
+    })
+      .populate('gig', 'title category')
+      .populate('client', 'name')
+      .populate('freelancer', 'name')
+      .lean();
+
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        message: 'Booking not found.'
+      });
+    }
+
+    res.json({ success: true, booking });
+  } catch (error) {
+    next(error);
+  }
+};

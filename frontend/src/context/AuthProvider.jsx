@@ -9,7 +9,9 @@ export default function AuthProvider({ children }) {
     const result = await loginUser(credentials);
 
     if (!result.token || !result.user) {
-      throw new Error("Login response was incomplete. Please try again.");
+      throw new Error(
+        "Login response was incomplete. Please try again."
+      );
     }
 
     setSession({
@@ -27,6 +29,7 @@ export default function AuthProvider({ children }) {
   return (
     <AuthContext.Provider
       value={{
+        session,
         user: session?.user ?? null,
         token: session?.token ?? null,
         isAuthenticated: Boolean(session),

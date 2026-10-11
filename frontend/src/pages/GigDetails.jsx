@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { getGig } from '../services/gigService';
+import { useAuth } from "../context/AuthContext";
 
 export default function GigDetails() {
 const { id } = useParams();
 const [gig, setGig] = useState(null);
 const [error, setError] = useState('');
 const [loading, setLoading] = useState(true);
+const { session } = useAuth();
+const user = session?.user;
 
 useEffect(() => {
 let cancelled = false;
@@ -59,6 +62,23 @@ Offered by {gig.owner?.name || 'Freelancer'} </p>
   <Link className="gig-button" to={`/bookings/new/${gig._id}`}>
     Continue to booking
   </Link>
+{gig.status !== 'paused' && (
+  <>
+    {user?.role === 'client' ? (
+      <Link
+        to={`/bookings/new/${gig._id}`}
+        className="booking-button"
+      >
+        Book This Gig
+      </Link>
+    ) : !session ? (
+      <Link to="/login" className="booking-button">
+        Log In to Book
+      </Link>
+    ) : null}
+  </>
+)}
+
 </article>
 
 

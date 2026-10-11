@@ -1,5 +1,6 @@
-
 const express = require('express');
+const { rateLimit } = require('express-rate-limit');
+
 const router = express.Router();
 
 const {
@@ -12,12 +13,46 @@ const {
   deleteGig
 } = require('../controllers/gigController');
 
-const { protect, authorize } = require('../middleware/authMiddleware');
+const {
+  protect,
+  authorize
+} = require('../middleware/authMiddleware');
 
-// Public browsing
+// =====================================================
+// RATE LIMITER FOR GIG MANAGEMENT
+// =====================================================
+
+// Only applies to creating, updating and deleting gigs.
+// Browsing and viewing gig details are not restricted
+// by this limiter.
+
+const gigWriteLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many gig changes. Please try again later.'
+  }
+});
+
+// =====================================================
+// PUBLIC GIG ROUTES
+// =====================================================
+
+// GET /api/gigs
+// Anyone can browse and search available gigs.
+
 router.get('/', getGigs);
 
-// Authenticated freelancer's own gigs
+// =====================================================
+// FREELANCER'S OWN GIGS
+// =====================================================
+
+// GET /api/gigs/mine
+// Freelancer can view their own gigs.
+
 router.get(
   '/mine',
   protect,
@@ -25,7 +60,9 @@ router.get(
   getMyGigs
 );
 
-// Authenticated freelancer: fetch one of their own gigs
+// GET /api/gigs/mine/:id
+// Freelancer can view details of their own gig.
+
 router.get(
   '/mine/:id',
   protect,
@@ -33,12 +70,57 @@ router.get(
   getMyGigById
 );
 
-// Public gig details — keep after the /mine routes
+// =====================================================
+// PUBLIC GIG DETAILS
+// =====================================================
+
+// GET /api/gigs/:id
+// Anyone can view the details of a gig.
+// Must stay after the /mine routes.
+
 router.get('/:id', getGigById);
 
-// Freelancer-only management
-router.post('/', protect, authorize('freelancer'), createGig);
-router.patch('/:id', protect, authorize('freelancer'), updateGig);
-router.delete('/:id', protect, authorize('freelancer'), deleteGig);
+// =====================================================
+// FREELANCER GIG MANAGEMENT
+// =====================================================
+
+// POST /api/gigs
+// Only freelancers can create gigs.
+
+router.post(
+  '/',
+  protect,
+  authorize('freelancer'),
+  gigWriteLimiter,
+  createGig
+);
+
+// PATCH /api/gigs/:id
+// Only freelancers can update their gigs.
+// Ownership must also be checked in the controller.
+
+router.patch(
+  '/:id',
+  protect,
+  authorize('freelancer'),
+  gigWriteLimiter,
+  updateGig
+);
+
+// DELETE /api/gigs/:id
+// Only freelancers can delete their gigs.
+// Ownership must also be checked in the controller.
+
+router.delete(
+  '/:id',
+  protect,
+  authorize('freelancer'),
+  gigWriteLimiter,
+  deleteGig
+);
+
+// =====================================================
+// EXPORT ROUTER
+// =====================================================
 
 module.exports = router;

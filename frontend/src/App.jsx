@@ -5,6 +5,9 @@ import Register from './pages/Register';
 import Login from './pages/Login';
 import Profile from './pages/Profile';
 import ProtectedRoute from './components/ProtectedRoute';
+import BookGig from './pages/BookGig';
+import MyBookings from './pages/MyBookings';
+import FreelancerBookings from './pages/FreelancerBookings';
 
 import GigBrowse from './pages/GigBrowse';
 import GigDetails from './pages/GigDetails';
@@ -32,7 +35,20 @@ return (
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+<Route
+  path="/bookings/new/:id"
+  element={<BookGig />}
+/>
 
+<Route
+  path="/my-bookings"
+  element={<MyBookings />}
+/>
+
+<Route
+  path="/freelancer/bookings"
+  element={<FreelancerBookings />}
+/>
       <Route path="/gigs" element={<GigBrowse />} />
       <Route path="/gigs/:id" element={<GigDetails />} />
 

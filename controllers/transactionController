@@ -1,0 +1,61 @@
+const Transaction = require('../models/Transaction');
+
+exports.getMyTransactions = async (req, res, next) => {
+  try {
+    const transactions = await Transaction.find({
+      client: req.user.id
+    })
+      .populate('booking', 'gigTitle status')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    res.json({ success: true, transactions });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.getFreelancerIncome = async (req, res, next) => {
+  try {
+    const freelancerId = req.user.id;
+
+    const [transactions, summary] = await Promise.all([
+      Transaction.find({
+        freelancer: freelancerId,
+        status: 'simulated_completed'
+      })
+        .populate('booking', 'gigTitle')
+        .populate('client', 'name')
+        .sort({ createdAt: -1 })
+        .lean(),
+
+      Transaction.aggregate([
+        {
+          $match: {
+            freelancer: new (require('mongoose').Types.ObjectId)(
+              freelancerId
+            ),
+            status: 'simulated_completed'
+          }
+        },
+        {
+          $group: {
+            _id: null,
+            totalIncome: { $sum: '$amount' },
+            totalBookings: { $sum: 1 }
+          }
+        }
+      ])
+    ]);
+
+    res.json({
+      success: true,
+      totalIncome: summary[0]?.totalIncome || 0,
+      totalBookings: summary[0]?.totalBookings || 0,
+      currency: 'ZAR',
+      transactions
+    });
+  } catch (error) {
+    next(error);
+  }
+};

@@ -423,3 +423,139 @@ align-items: flex-start;
 flex-direction: column;
 }
 }
+
+
+/* ==========================================
+   HUSTLEHUB+ BOOKING PAGES
+   ========================================== */
+
+.booking-page {
+  max-width: 1100px;
+  margin: 40px auto;
+  padding: 24px;
+  color: #142b3d;
+}
+
+.booking-page h1 {
+  font-size: 32px;
+  margin-bottom: 12px;
+}
+
+.booking-page h2 {
+  margin-bottom: 15px;
+}
+
+.booking-grid,
+.income-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+  margin: 24px 0;
+}
+
+.booking-card,
+.income-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+}
+
+.booking-card p {
+  margin: 12px 0;
+  line-height: 1.6;
+}
+
+.income-card {
+  background: #142b3d;
+  color: #ffffff;
+}
+
+.income-card h2 {
+  color: #f47b20;
+  font-size: 32px;
+}
+
+.booking-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 18px 0;
+  margin-top: 20px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.booking-total strong {
+  font-size: 24px;
+  color: #f47b20;
+}
+
+.booking-button {
+  display: inline-block;
+  background: #f47b20;
+  color: #ffffff;
+  border: none;
+  padding: 14px 24px;
+  border-radius: 8px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  margin-top: 15px;
+}
+
+.booking-button:hover {
+  background: #d96512;
+  color: #ffffff;
+}
+
+.booking-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.booking-status {
+  display: inline-block;
+  background: #e8f7ee;
+  color: #277647;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.booking-notice {
+  background: #fff4e8;
+  border-left: 4px solid #f47b20;
+  padding: 14px;
+  border-radius: 6px;
+}
+
+.booking-success {
+  background: #e8f7ee;
+  color: #277647;
+  padding: 16px;
+  border-radius: 8px;
+  margin: 20px 0;
+}
+
+.booking-error {
+  color: #b91c1c;
+  background: #fef2f2;
+  padding: 12px;
+  border-radius: 8px;
+  margin: 16px 0;
+}
+
+@media (max-width: 600px) {
+  .booking-page {
+    padding: 16px;
+    margin: 20px auto;
+  }
+
+  .booking-page h1 {
+    font-size: 26px;
+  }
+}
