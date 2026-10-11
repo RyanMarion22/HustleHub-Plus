@@ -1,3 +1,13 @@
+```gitignore
 node_modules/
+
+# Environment secrets
 .env
+.env.*
+
+# Local HTTPS certificates
 cert/
+
+# Visual Studio local files
+.vs/
+```

@@ -1,0 +1,373 @@
+
+{
+  "info": {
+    "name": "HustleHub Part 2 - Booking and Transactions",
+    "description": "Integration tests for bookings, simulated transactions, freelancer income and role-based access.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://localhost:5000" },
+    { "key": "freelancerEmail", "value": "" },
+    { "key": "clientEmail", "value": "" },
+    { "key": "testPassword", "value": "BookTest2026!" },
+    { "key": "freelancerToken", "value": "" },
+    { "key": "clientToken", "value": "" },
+    { "key": "gigId", "value": "" },
+    { "key": "bookingId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01 - Register Freelancer",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const runId = Date.now();",
+              "pm.collectionVariables.set('freelancerEmail', 'booking.freelancer.' + runId + '@example.com');",
+              "pm.collectionVariables.set('clientEmail', 'booking.client.' + runId + '@example.com');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Freelancer registration succeeds', () => pm.response.to.have.status(201));",
+              "const b = pm.response.json();",
+              "pm.test('Registered role is freelancer and password is hidden', () => { pm.expect(b.success).to.eql(true); pm.expect(b.user.role).to.eql('freelancer'); pm.expect(b.user.password).to.be.undefined; });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Booking Test Freelancer\",\n  \"email\": \"{{freelancerEmail}}\",\n  \"password\": \"{{testPassword}}\",\n  \"role\": \"freelancer\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/auth/register"
+      }
+    },
+    {
+      "name": "02 - Login Freelancer",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Freelancer login succeeds', () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test('Freelancer token is returned', () => { pm.expect(b.success).to.eql(true); pm.expect(b.token).to.be.a('string'); pm.expect(b.user.role).to.eql('freelancer'); });",
+              "pm.collectionVariables.set('freelancerToken', b.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{freelancerEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "03 - Register Client",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Client registration succeeds', () => pm.response.to.have.status(201));",
+              "const b = pm.response.json();",
+              "pm.test('Registered role is client', () => { pm.expect(b.success).to.eql(true); pm.expect(b.user.role).to.eql('client'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Booking Test Client\",\n  \"email\": \"{{clientEmail}}\",\n  \"password\": \"{{testPassword}}\",\n  \"role\": \"client\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/auth/register"
+      }
+    },
+    {
+      "name": "04 - Login Client",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Client login succeeds', () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test('Client token is returned', () => { pm.expect(b.success).to.eql(true); pm.expect(b.token).to.be.a('string'); pm.expect(b.user.role).to.eql('client'); });",
+              "pm.collectionVariables.set('clientToken', b.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{clientEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "05 - Create Active Gig",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Active gig is created', () => pm.response.to.have.status(201));",
+              "const b = pm.response.json();",
+              "pm.test('Gig ID is returned', () => { pm.expect(b.success).to.eql(true); pm.expect(b.gig._id).to.be.a('string'); });",
+              "pm.collectionVariables.set('gigId', b.gig._id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{freelancerToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Booking Test Web Development\",\n  \"description\": \"Professional responsive web development services for small businesses and online portfolios.\",\n  \"category\": \"Web Development\",\n  \"price\": 1250,\n  \"deliveryDays\": 5,\n  \"status\": \"active\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/gigs"
+      }
+    },
+    {
+      "name": "06 - Create Booking as Client",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Booking creation returns 201', () => pm.response.to.have.status(201));",
+              "const b = pm.response.json();",
+              "pm.test('Booking has confirmed status and simulated payment', () => { pm.expect(b.success).to.eql(true); pm.expect(b.booking._id).to.be.a('string'); pm.expect(b.booking.status).to.eql('confirmed'); pm.expect(b.booking.paymentStatus).to.eql('simulated_paid'); pm.expect(b.booking.amount).to.eql(1250); pm.expect(b.booking.currency).to.eql('ZAR'); });",
+              "pm.collectionVariables.set('bookingId', b.booking._id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{clientToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"gigId\": \"{{gigId}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/bookings"
+      }
+    },
+    {
+      "name": "07 - Client Views Own Bookings",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Client bookings endpoint returns 200', () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test('Created booking appears in client list', () => { pm.expect(b.success).to.eql(true); pm.expect(b.bookings).to.be.an('array'); pm.expect(b.bookings.some(x => x._id === pm.collectionVariables.get('bookingId'))).to.eql(true); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{clientToken}}" }],
+        "url": "{{baseUrl}}/api/bookings/mine"
+      }
+    },
+    {
+      "name": "08 - Freelancer Views Incoming Bookings",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Freelancer bookings endpoint returns 200', () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test('Freelancer sees booking for their gig', () => { pm.expect(b.success).to.eql(true); pm.expect(b.bookings).to.be.an('array'); pm.expect(b.bookings.some(x => x._id === pm.collectionVariables.get('bookingId'))).to.eql(true); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{freelancerToken}}" }],
+        "url": "{{baseUrl}}/api/bookings/freelancer"
+      }
+    },
+    {
+      "name": "09 - Client Views Booking Details",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Booking details return 200', () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test('Correct booking details are returned', () => { pm.expect(b.success).to.eql(true); pm.expect(b.booking._id).to.eql(pm.collectionVariables.get('bookingId')); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{clientToken}}" }],
+        "url": "{{baseUrl}}/api/bookings/{{bookingId}}"
+      }
+    },
+    {
+      "name": "10 - Client Views Transactions",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Client transactions endpoint returns 200', () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test('Booking transaction is listed', () => { pm.expect(b.success).to.eql(true); pm.expect(b.transactions).to.be.an('array'); pm.expect(b.transactions.some(t => t.booking && t.booking._id === pm.collectionVariables.get('bookingId'))).to.eql(true); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{clientToken}}" }],
+        "url": "{{baseUrl}}/api/transactions/mine"
+      }
+    },
+    {
+      "name": "11 - Freelancer Views Income",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Freelancer income endpoint returns 200', () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test('Income summary matches the simulated payment', () => { pm.expect(b.success).to.eql(true); pm.expect(b.currency).to.eql('ZAR'); pm.expect(b.totalIncome).to.be.a('number'); pm.expect(b.totalBookings).to.be.a('number'); pm.expect(b.totalIncome).to.be.at.least(1250); pm.expect(b.totalBookings).to.be.at.least(1); pm.expect(b.transactions).to.be.an('array'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{freelancerToken}}" }],
+        "url": "{{baseUrl}}/api/transactions/income"
+      }
+    },
+    {
+      "name": "12 - Reject Invalid Gig ID for Booking",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Invalid gig ID is rejected with 400', () => pm.response.to.have.status(400));",
+              "const b = pm.response.json();",
+              "pm.test('Validation response is controlled', () => { pm.expect(b.success).to.eql(false); pm.expect(b.message).to.eql('A valid gig ID is required.'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{clientToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"gigId\": \"not-a-valid-id\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/bookings"
+      }
+    },
+    {
+      "name": "13 - Reject Unauthenticated Booking List",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Unauthenticated booking list returns 401', () => pm.response.to.have.status(401));",
+              "const b = pm.response.json();",
+              "pm.test('Unauthenticated access is rejected', () => pm.expect(b.success).to.eql(false));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/bookings/mine"
+      }
+    },
+    {
+      "name": "14 - Reject Client Access to Freelancer Income",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Client cannot access freelancer income', () => pm.response.to.have.status(403));",
+              "const b = pm.response.json();",
+              "pm.test('Income access is denied', () => pm.expect(b.success).to.eql(false));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{clientToken}}" }],
+        "url": "{{baseUrl}}/api/transactions/income"
+      }
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+
 const { body, validationResult } = require('express-validator');
 
 // Rules for the register endpoint
@@ -10,8 +11,10 @@ const registerValidationRules = [
     .withMessage('Name is required.')
     .isLength({ min: 2, max: 50 })
     .withMessage('Name must be between 2 and 50 characters.')
-    .matches(/^[A-Za-zÀ-ÿ\s'-]+$/)
-    .withMessage('Name may only contain letters, spaces, apostrophes and hyphens.'),
+    .matches(/^[\p{L}\p{M}\s'-]+$/u)
+    .withMessage(
+      'Name may only contain letters, spaces, apostrophes and hyphens.'
+    ),
 
   body('email')
     .isString()
@@ -38,7 +41,7 @@ const registerValidationRules = [
     .withMessage('Password must contain at least one lowercase letter.')
     .matches(/\d/)
     .withMessage('Password must contain at least one number.')
-    .matches(/[!@#$%^&*(),.?":{}|<>_\-\\[\]/~`+=;' ]/)
+    .matches(/[^A-Za-z0-9]/)
     .withMessage('Password must contain at least one special character.'),
 
   body('role')
