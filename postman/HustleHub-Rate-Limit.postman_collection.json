@@ -1,0 +1,62 @@
+{
+  "info": {
+    "name": "HustleHub Part 2 - Rate Limit Verification",
+    "description": "Verifies that excessive authentication requests are rejected with HTTP 429.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Authentication Rate Limit",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const attempt = pm.info.iteration;",
+              "if (attempt < 10) {",
+              "  pm.test('Requests within the limit are processed', function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([400, 401]);",
+              "  });",
+              "} else {",
+              "  pm.test('Excessive authentication requests are blocked', function () {",
+              "    pm.response.to.have.status(429);",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"invalid-email\",\n  \"password\": \"wrong\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://localhost:5000"
+    }
+  ]
+}

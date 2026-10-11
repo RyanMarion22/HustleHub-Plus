@@ -1,4 +1,3 @@
-
 require('dotenv').config();
 
 const express = require('express');
@@ -7,7 +6,6 @@ const helmet = require('helmet');
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
-const { rateLimit } = require('express-rate-limit');
 
 // =====================================================
 // IMPORT ROUTES
@@ -51,8 +49,7 @@ app.use(
 // =====================================================
 
 const FRONTEND_ORIGIN =
-  process.env.FRONTEND_ORIGIN ||
-  'https://localhost:5173';
+  process.env.FRONTEND_ORIGIN || 'https://localhost:5173';
 
 app.use(
   cors({
@@ -67,24 +64,6 @@ app.use(
 // =====================================================
 
 app.use(express.json({ limit: '10kb' }));
-
-// =====================================================
-// RATE LIMITING
-// =====================================================
-
-const gigWriteLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 30,
-  standardHeaders: 'draft-8',
-  legacyHeaders: false,
-  message: {
-    success: false,
-    message:
-      'Too many gig requests. Please try again later.'
-  }
-});
-
-// Booking rate limiting is handled in bookingRoutes.js.
 
 // =====================================================
 // HEALTH CHECK
@@ -105,7 +84,7 @@ app.get('/', (req, res) => {
 app.use('/api/auth', authRoutes);
 
 // Gig management
-app.use('/api/gigs',  gigRoutes);
+app.use('/api/gigs', gigRoutes);
 
 // Client and freelancer bookings
 app.use('/api/bookings', bookingRoutes);
@@ -129,7 +108,12 @@ app.use((req, res) => {
 // =====================================================
 
 app.use((err, req, res, next) => {
-  console.error('API Error:', err);
+  console.error('API Error:', {
+    name: err.name,
+    status: err.status || 500,
+    method: req.method,
+    path: req.path
+  });
 
   if (
     err instanceof SyntaxError &&
@@ -149,11 +133,12 @@ app.use((err, req, res, next) => {
     });
   }
 
-  return res.status(
-    err.status >= 400 && err.status < 600
+  const status =
+    Number.isInteger(err.status) && err.status >= 400 && err.status < 600
       ? err.status
-      : 500
-  ).json({
+      : 500;
+
+  return res.status(status).json({
     success: false,
     message: 'An unexpected error occurred. Please try again later.'
   });
@@ -167,7 +152,6 @@ const httpsOptions = {
   key: fs.readFileSync(
     path.join(__dirname, 'cert', 'localhost-key.pem')
   ),
-
   cert: fs.readFileSync(
     path.join(__dirname, 'cert', 'localhost.pem')
   )
@@ -196,7 +180,6 @@ async function startServer() {
         `HTTPS server running at https://localhost:${PORT}`
       );
     });
-
   } catch (error) {
     console.error('====================================');
     console.error('DATABASE CONNECTION FAILED');
@@ -204,10 +187,6 @@ async function startServer() {
 
     console.error('Error name:', error.name);
     console.error('Error message:', error.message);
-
-    // =================================================
-    // DETAILED MONGODB NETWORK DIAGNOSTICS
-    // =================================================
 
     if (error.reason?.servers) {
       console.error('\nMongoDB server connection details:');
@@ -218,16 +197,11 @@ async function startServer() {
         console.error('Server type:', server.type);
 
         if (server.error) {
-          console.error(
-            'Network error:',
-            server.error.message
-          );
-
+          console.error('Network error:', server.error.message);
           console.error(
             'Error cause:',
             server.error.cause?.message || 'Not available'
           );
-
           console.error(
             'Error code:',
             server.error.code || 'Not available'
