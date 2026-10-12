@@ -236,16 +236,21 @@ The full audit reported 19 vulnerabilities in the Newman development dependency 
 
 The normal audit fix did not resolve these findings. The suggested forced fix would downgrade Newman and was not applied. These findings remain unresolved and require review as dependencies change.
 
-## Work Still in Progress
+## Part 2 Implementation Status
 
-The completed authentication backend will support the group's remaining work:
+Part 2 now includes:
 
-- React frontend, including registration and login pages.
-- Frontend automated tests.
-- Gig management and ownership checks.
-- Bookings, transactions and freelancer income tracking.
-- Rate limiting, security headers, CSP and additional input protection.
-- Expanded integration tests, final documentation and demonstration video.
+- MongoDB-backed registration and login.
+- A React frontend with registration, login and protected profile pages.
+- Freelancer gig creation, viewing, updating and deletion.
+- Public gig browsing and searching.
+- Client bookings with simulated payment confirmation and transaction recording.
+- Freelancer booking history and income tracking.
+- JWT authentication, role restrictions and resource ownership checks.
+- Rate limiting for authentication, booking and gig-management requests.
+- Backend security headers and a Content Security Policy.
+- Automated backend and frontend tests.
+
 
 
 ## React frontend setup
@@ -275,7 +280,9 @@ The React frontend is in the `frontend` folder.
 5. Open https://localhost:5173.
 
 The frontend development server forwards `/api` requests to
-https://localhost:5000 with certificate verification enabled.
+https://localhost:5000. Certificate verification between Vite and
+the backend is disabled for local development using `secure: false`
+to support the self-signed backend certificate.
 
 ### Build
 
