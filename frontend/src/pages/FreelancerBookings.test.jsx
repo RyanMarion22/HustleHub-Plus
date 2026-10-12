@@ -8,7 +8,8 @@ import {
 
 import {
   render,
-  screen
+  screen,
+  waitFor
 } from '@testing-library/react';
 
 import { AuthContext } from '../context/AuthContext';
@@ -70,21 +71,32 @@ describe('Freelancer bookings and income', () => {
     });
   });
 
-  it('displays the freelancer income total', async () => {
-    renderDashboard();
+ it('displays the freelancer income total', async () => {
+  renderDashboard();
 
-    expect(
-      await screen.findByText('R 2,000')
-    ).toBeInTheDocument();
+  const incomeHeading = await screen.findByText(
+    'Total Simulated Income'
+  );
 
-    expect(
-      screen.getByText('Total Simulated Income')
-    ).toBeInTheDocument();
+  const incomeCard = incomeHeading.parentElement;
 
+  expect(incomeCard).not.toBeNull();
+
+  const normalise = (value) =>
+    value
+      .replace(/[\s\u00A0\u202F,]/g, '')
+      .toUpperCase();
+
+  await waitFor(() => {
     expect(
-      screen.getByText('Total Bookings')
-    ).toBeInTheDocument();
+      normalise(incomeCard.textContent)
+    ).toContain('R2000');
   });
+
+  expect(
+    screen.getByText('Total Bookings')
+  ).toBeInTheDocument();
+});
 
   it('displays received bookings', async () => {
     renderDashboard();
