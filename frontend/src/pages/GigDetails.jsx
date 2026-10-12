@@ -62,22 +62,7 @@ Offered by {gig.owner?.name || 'Freelancer'} </p>
   <Link className="gig-button" to={`/bookings/new/${gig._id}`}>
     Continue to booking
   </Link>
-{gig.status !== 'paused' && (
-  <>
-    {user?.role === 'client' ? (
-      <Link
-        to={`/bookings/new/${gig._id}`}
-        className="booking-button"
-      >
-        Book This Gig
-      </Link>
-    ) : !session ? (
-      <Link to="/login" className="booking-button">
-        Log In to Book
-      </Link>
-    ) : null}
-  </>
-)}
+
 
 </article>
 
