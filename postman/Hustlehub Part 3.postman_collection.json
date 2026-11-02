@@ -1,0 +1,350 @@
+{
+  "info": {
+    "_postman_id": "e8fae87d-1d7e-4c9b-b87a-5900673aac03",
+    "name": "Hustlehub Part 3",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "56885126",
+    "_collection_link": "https://go.postman.co/collection/56885126-e8fae87d-1d7e-4c9b-b87a-5900673aac03?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {\r\n  pm.variables.set(\"freelancerToken\", \"\");\r\n\r\n  pm.test(\"Freelancer login returns 200\", () => {\r\n    pm.response.to.have.status(200);\r\n  });\r\n\r\n  const data = pm.response.json();\r\n\r\n  pm.test(\"Login returns a freelancer and a token\", () => {\r\n    pm.expect(data.success).to.eql(true);\r\n    pm.expect(data.user.role).to.eql(\"freelancer\");\r\n    pm.expect(data.token).to.be.a(\"string\").that.is.not.empty;\r\n  });\r\n\r\n  if (\r\n    pm.response.code === 200 &&\r\n    data.success === true &&\r\n    data.user?.role === \"freelancer\" &&\r\n    typeof data.token === \"string\" &&\r\n    data.token.length > 0\r\n  ) {\r\n    pm.variables.set(\"freelancerToken\", data.token);\r\n  }\r\n})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"email\": \"{{freelancerEmail}}\",\r\n  \"password\": \"{{freelancerPassword}}\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://localhost:5000/api/auth/login",
+          "protocol": "https",
+          "host": [
+            "localhost"
+          ],
+          "port": "5000",
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Tax request",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {\r\npm.test(\"Returns 200 OK\", () => {\r\n  pm.response.to.have.status(200);\r\n});\r\n\r\nconst data = pm.response.json();\r\n\r\npm.test(\"Identifies the supported tax year and simulated income\", () => {\r\n  pm.expect(data.success).to.eql(true);\r\n  pm.expect(data.taxYear).to.eql(2027);\r\n  pm.expect(data.currency).to.eql(\"ZAR\");\r\n  pm.expect(data.simulated).to.eql(true);\r\n});\r\n\r\npm.test(\"Returns 12 months in tax-year order\", () => {\r\n  const expectedMonths = [\r\n    \"2026-03\", \"2026-04\", \"2026-05\", \"2026-06\",\r\n    \"2026-07\", \"2026-08\", \"2026-09\", \"2026-10\",\r\n    \"2026-11\", \"2026-12\", \"2027-01\", \"2027-02\"\r\n  ];\r\n\r\n  pm.expect(data.monthlyIncome.map(item => item.month))\r\n    .to.eql(expectedMonths);\r\n});\r\n\r\npm.test(\"Monthly income adds up to the summary total\", () => {\r\n  const monthlyCents = data.monthlyIncome.reduce(\r\n    (sum, item) => sum + Math.round(item.income * 100),\r\n    0\r\n  );\r\n\r\n  pm.expect(monthlyCents)\r\n    .to.eql(Math.round(data.summary.totalIncome * 100));\r\n});\r\n\r\npm.test(\"Monthly transaction counts match the summary\", () => {\r\n  const count = data.monthlyIncome.reduce(\r\n    (sum, item) => sum + item.transactionCount,\r\n    0\r\n  );\r\n\r\n  pm.expect(count).to.eql(data.summary.transactionCount);\r\n});\r\n\r\npm.test(\"Summary values are non-negative numbers\", () => {\r\n  for (const field of [\r\n    \"totalIncome\",\r\n    \"estimatedTax\",\r\n    \"incomeAfterEstimatedTax\"\r\n  ]) {\r\n    pm.expect(data.summary[field]).to.be.a(\"number\");\r\n    pm.expect(Number.isFinite(data.summary[field])).to.eql(true);\r\n    pm.expect(data.summary[field]).to.be.at.least(0);\r\n  }\r\n});\r\n\r\npm.test(\"Remaining income equals income minus estimated tax\", () => {\r\n  const expectedCents =\r\n    Math.round(data.summary.totalIncome * 100) -\r\n    Math.round(data.summary.estimatedTax * 100);\r\n\r\n  pm.expect(\r\n    Math.round(data.summary.incomeAfterEstimatedTax * 100)\r\n  ).to.eql(expectedCents);\r\n});\r\n\r\npm.test(\"Tax calculation uses the summary income\", () => {\r\n  pm.expect(data.tax.taxableIncome).to.eql(data.summary.totalIncome);\r\n  pm.expect(data.tax.estimatedTax).to.eql(data.summary.estimatedTax);\r\n  pm.expect(data.tax.assumedAgeGroup).to.eql(\"under65\");\r\n});\r\n\r\npm.test(\"Explains the estimate assumptions\", () => {\r\n  pm.expect(data.assumptions).to.be.an(\"array\").that.is.not.empty;\r\n});\r\n\r\npm.test(\"Prevents caching of financial information\", () => {\r\n  pm.expect(pm.response.headers.get(\"Cache-Control\"))\r\n    .to.include(\"no-store\");\r\n});\r\n})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{freelancerToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://localhost:5000/api/transactions/financial-summary?taxYear=2027",
+          "protocol": "https",
+          "host": [
+            "localhost"
+          ],
+          "port": "5000",
+          "path": [
+            "api",
+            "transactions",
+            "financial-summary"
+          ],
+          "query": [
+            {
+              "key": "taxYear",
+              "value": "2027"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Missing token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Rejects a request without a token\", () => {\r\n  pm.response.to.have.status(401);\r\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://localhost:5000/api/transactions/financial-summary?taxYear=2027",
+          "protocol": "https",
+          "host": [
+            "localhost"
+          ],
+          "port": "5000",
+          "path": [
+            "api",
+            "transactions",
+            "financial-summary"
+          ],
+          "query": [
+            {
+              "key": "taxYear",
+              "value": "2027"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Valid Year",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Accepts the supported tax year\", () => {\r\n  pm.response.to.have.status(200);\r\n\r\n  const data = pm.response.json();\r\n  pm.expect(data.success).to.eql(true);\r\n  pm.expect(data.taxYear).to.eql(2027);\r\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{freelancerToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://localhost:5000/api/transactions/financial-summary?taxYear=2027",
+          "protocol": "https",
+          "host": [
+            "localhost"
+          ],
+          "port": "5000",
+          "path": [
+            "api",
+            "transactions",
+            "financial-summary"
+          ],
+          "query": [
+            {
+              "key": "taxYear",
+              "value": "2027"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Unsupported tax year",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Rejects an unsupported tax year\", () => {\r\n  pm.response.to.have.status(400);\r\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{freelancerToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://localhost:5000/api/transactions/financial-summary?taxYear=2026",
+          "protocol": "https",
+          "host": [
+            "localhost"
+          ],
+          "port": "5000",
+          "path": [
+            "api",
+            "transactions",
+            "financial-summary"
+          ],
+          "query": [
+            {
+              "key": "taxYear",
+              "value": "2026"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Client Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {\r\npm.variables.set(\"clientToken\", \"\");\r\n\r\npm.test(\"Client login returns 200\", () => {\r\n  pm.response.to.have.status(200);\r\n});\r\n\r\nconst data = pm.response.json();\r\n\r\npm.test(\"Login returns a client and a token\", () => {\r\n  pm.expect(data.success).to.eql(true);\r\n  pm.expect(data.user.role).to.eql(\"client\");\r\n  pm.expect(data.token).to.be.a(\"string\").that.is.not.empty;\r\n});\r\n\r\nif (\r\n  pm.response.code === 200 &&\r\n  data.success === true &&\r\n  data.user?.role === \"client\" &&\r\n  typeof data.token === \"string\" &&\r\n  data.token.length > 0\r\n) {\r\n  pm.variables.set(\"clientToken\", data.token);\r\n}\r\n})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"email\": \"{{clientEmail}}\",\r\n  \"password\": \"{{clientPassword}}\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://localhost:5000/api/auth/login",
+          "protocol": "https",
+          "host": [
+            "localhost"
+          ],
+          "port": "5000",
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Client token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Rejects a client accessing freelancer finances\", () => {\r\n  pm.response.to.have.status(403);\r\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{clientToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://localhost:5000/api/transactions/financial-summary?taxYear=2027",
+          "protocol": "https",
+          "host": [
+            "localhost"
+          ],
+          "port": "5000",
+          "path": [
+            "api",
+            "transactions",
+            "financial-summary"
+          ],
+          "query": [
+            {
+              "key": "taxYear",
+              "value": "2027"
+            }
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "json_web_token_0iqk",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_0tzx",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_052u",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_0a8w",
+      "secret": true
+    }
+  ]
+}

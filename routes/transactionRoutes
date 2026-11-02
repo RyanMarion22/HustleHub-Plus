@@ -6,17 +6,33 @@ const {
   getFreelancerIncome
 } = require('../controllers/transactionController');
 
-const { protect, authorize } =
-  require('../middleware/authMiddleware');
+const {
+  getFinancialSummary
+} = require('../controllers/financeController');
+
+const {
+  protect,
+  authorize
+} = require('../middleware/authMiddleware');
 
 router.use(protect);
 
-router.get('/mine', authorize('client'), getMyTransactions);
+router.get(
+  '/mine',
+  authorize('client'),
+  getMyTransactions
+);
 
 router.get(
   '/income',
   authorize('freelancer'),
   getFreelancerIncome
+);
+
+router.get(
+  '/financial-summary',
+  authorize('freelancer'),
+  getFinancialSummary
 );
 
 module.exports = router;

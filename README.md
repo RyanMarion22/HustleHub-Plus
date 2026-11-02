@@ -364,5 +364,213 @@ require the backend or MongoDB to run and do not create database records.
 Backend behaviour is tested separately using Postman and Newman.
 
 
+---
 
+# Part 3: Freelancer Financial API
+
+## Completed functionality
+
+The financial API allows a logged-in freelancer to view their simulated
+income, estimated income tax and monthly income totals.
+
+Endpoint:
+
+```http
+GET /api/transactions/financial-summary?taxYear=2027
+Authorization: Bearer <freelancer-token>
+```
+
+Only authenticated users with the freelancer role can access this
+endpoint. The system uses the logged-in user's ID to retrieve their
+income. Supplying another freelancer's ID through query parameters does
+not give access to that freelancer's financial information.
+
+The existing `/api/transactions/income` endpoint remains available.
+
+## Tax estimation
+
+The calculator uses the SARS individual income tax table for the
+2027 tax year, from 1 March 2026 to 28 February 2027.
+
+Source:
+[SARS: Rates of Tax for Individuals](https://www.sars.gov.za/tax-rates/income-tax/rates-of-tax-for-individuals/)
+
+The calculator validates the income, selects the correct progressive tax
+bracket and calculates the tax before deducting the R17,820 primary
+rebate. If the result is negative, the estimated tax is set to zero.
+Monetary results are rounded to two decimal places.
+
+For example, taxable income of R100,000 produces:
+
+- Tax before the rebate: R18,000.
+- Primary rebate: R17,820.
+- Estimated tax: R180.
+- Income remaining after estimated tax: R99,820.
+
+### Assumptions and limitations
+
+- The individual is assumed to be younger than 65.
+- Recorded simulated income is treated as taxable income.
+- Other income, deductible expenses, medical credits and tax already paid
+  are excluded.
+- The estimate uses income recorded so far without predicting future
+  earnings.
+- The full annual primary rebate is applied. This is not a monthly PAYE
+  calculation.
+- Payments are simulated and do not confirm that real money was paid.
+- Only the 2027 tax year is supported.
+- Income must be between R0 and R1 billion. The upper limit is an
+  application validation rule, not a SARS rule.
+- The result is an estimate, not a final SARS assessment.
+
+## Income filtering and monthly totals
+
+The financial summary includes only transactions that:
+
+- Belong to the logged-in freelancer.
+- Have status `simulated_completed`.
+- Have type `booking_payment`.
+- Use currency `ZAR`.
+- Fall within the supported tax year and before the current cutoff.
+
+The tax period starts at 00:00 on 1 March 2026 in South African time,
+inclusive. Transactions at or after 00:00 on 1 March 2027 are excluded.
+Future-dated transactions are also excluded.
+
+Transactions are grouped using the `Africa/Johannesburg` timezone.
+The response includes twelve months, from March 2026 to February 2027.
+Months without included transactions have zero income and zero
+transactions. These values are not forecasts.
+
+Transaction amounts are rounded to cents before aggregation.
+
+## API response
+
+| Field | Description |
+|---|---|
+| `success` | Indicates whether the request succeeded |
+| `taxYear` | Supported tax year: 2027 |
+| `currency` | ZAR |
+| `simulated` | Identifies simulated financial data |
+| `generatedAt` | Date and time the summary was generated |
+| `period` | Tax-period dates and timezone |
+| `summary.totalIncome` | Total included income |
+| `summary.transactionCount` | Number of included transactions |
+| `summary.estimatedTax` | Estimated tax after the rebate |
+| `summary.incomeAfterEstimatedTax` | Income minus estimated tax |
+| `tax` | Calculation details and assumed age group |
+| `monthlyIncome` | Twelve monthly income and transaction-count entries |
+| `assumptions` | Explanations of the estimate's scope |
+
+## Access controls and error handling
+
+| Situation | HTTP status |
+|---|---:|
+| Authenticated freelancer requesting a supported year | 200 |
+| Unsupported or incorrectly formatted tax year | 400 |
+| Missing, invalid or expired token | 401 |
+| Authenticated client accessing freelancer finances | 403 |
+
+Financial responses include `Cache-Control: no-store` to prevent caching.
+Database errors are passed to the application's error handler.
+
+## Backend unit tests
+
+Run from the project root:
+
+```powershell
+npm.cmd test
+```
+
+Verified result: 31 tests passed with no failures.
+
+The tests cover tax brackets, rebates, input validation, monetary rounding,
+controller query filters, monthly summaries, empty results and error
+forwarding.
+
+The controller unit tests use simulated database results.
+
+## MongoDB integration tests
+
+Run from the project root:
+
+```powershell
+npm.cmd run test:integration
+```
+
+The tests use `MONGO_URI` from the root `.env` file and connect to the
+separate `hustlehub_finance_tests` database. The database user needs
+appropriate permissions for this database.
+
+Each run creates a uniquely named temporary collection. The collection
+is removed afterward and the connection is closed. Temporary data may
+remain if the process is forcibly stopped.
+
+Verified result: five individual checks and their parent test passed,
+reported by Node as six passing tests with no failures.
+
+The tests execute the controller's aggregation pipeline against real
+MongoDB data to check:
+
+- Eligible income selection.
+- South African month boundaries.
+- Separation of different freelancers' income.
+- Rejection of attempts to select another freelancer through query
+  parameters.
+- Zero totals for a freelancer without transactions.
+
+These tests call the controller directly. HTTP authentication and role
+restrictions are tested separately through Newman.
+
+## Newman API tests
+
+Collection:
+
+`postman/Hustlehub Part 3.postman_collection.json`
+
+The collection logs in as a freelancer and a client, captures temporary
+tokens automatically and tests the financial-summary endpoint.
+
+It requires existing test accounts and these environment variables:
+
+- `freelancerEmail`
+- `freelancerPassword`
+- `clientEmail`
+- `clientPassword`
+
+Credentials are stored in a private environment file outside the
+repository. The collection contains variable references instead of
+embedded credentials.
+
+Start the backend:
+
+```powershell
+npm.cmd start
+```
+
+In another terminal at the project root, run:
+
+```powershell
+.\node_modules\.bin\newman.cmd run "postman/Hustlehub Part 3.postman_collection.json" -e "$env:USERPROFILE\HustleHub-Local.postman_environment.json" --ssl-extra-ca-certs "cert/localhost.pem"
+```
+
+The certificate argument must match the local HTTPS setup. If a separate
+local certificate authority issued the server certificate, use that
+authority's public certificate.
+
+Verified result: seven requests, eighteen passing assertions, no failures
+and exit code 0.
+
+The checks cover successful login, financial-response structure,
+consistency of totals, missing-token rejection, unsupported tax years and
+client access rejection.
+
+The collection currently targets `https://localhost:5000`.
+Authentication rate limiting remains enabled, so repeated runs may
+return 429 until the rate-limit window expires.
+
+## Testing evidence
+
+- [Newman results](evidence/part3/finance-newman-results.txt)
+- [MongoDB integration results](evidence/part3/finance-database-results.txt)
 
