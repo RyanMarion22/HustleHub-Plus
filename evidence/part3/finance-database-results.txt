@@ -1,0 +1,19 @@
+> hustlehub-backend@1.0.0 test:integration
+> node --test tests/integration/*.test.js
+
+◇ injected env (3) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+▶ financial summary with real MongoDB data
+  ✔ includes only eligible income for freelancer A (35.0816ms)
+  ✔ places boundary transactions in South African months (33.8065ms)
+  ✔ freelancer B sees only their own income (33.247ms)
+  ✔ a query parameter cannot select another freelancer (32.7788ms)
+  ✔ a freelancer with no transactions receives zero totals (33.3331ms)
+✔ financial summary with real MongoDB data (801.2023ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1588.8117
