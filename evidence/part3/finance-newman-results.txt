@@ -1,0 +1,62 @@
+Hustlehub Part 3
+
+→ Login
+  POST https://localhost:5000/api/auth/login [200 OK, 1.42kB, 147ms]
+  √  Freelancer login returns 200
+  √  Login returns a freelancer and a token
+
+→ Tax request
+  GET https://localhost:5000/api/transactions/financial-summary?taxYear=2027 [200 OK, 2.83kB, 91ms]
+  √  Returns 200 OK
+  √  Identifies the supported tax year and simulated income
+  √  Returns 12 months in tax-year order
+  √  Monthly income adds up to the summary total
+  √  Monthly transaction counts match the summary
+  √  Summary values are non-negative numbers
+  √  Remaining income equals income minus estimated tax
+  √  Tax calculation uses the summary income
+  √  Explains the estimate assumptions
+  √  Prevents caching of financial information
+
+→ Missing token
+  GET https://localhost:5000/api/transactions/financial-summary?taxYear=2027 [401 Unauthorized, 1.03kB, 4ms]
+  √  Rejects a request without a token
+
+→ Valid Year
+  GET https://localhost:5000/api/transactions/financial-summary?taxYear=2027 [200 OK, 2.83kB, 87ms]
+  √  Accepts the supported tax year
+
+→ Unsupported tax year
+  GET https://localhost:5000/api/transactions/financial-summary?taxYear=2026 [400 Bad Request, 1.03kB, 47ms]
+  √  Rejects an unsupported tax year
+
+→ Client Login
+  POST https://localhost:5000/api/auth/login [200 OK, 1.42kB, 118ms]
+  √  Client login returns 200
+  √  Login returns a client and a token
+
+→ Client token
+  GET https://localhost:5000/api/transactions/financial-summary?taxYear=2027 [403 Forbidden, 1.04kB, 44ms]
+  √  Rejects a client accessing freelancer finances
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │                 7 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │                 7 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │                 0 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │                18 │                0 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 1132ms                                     │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 4.65kB (approx)                           │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 76ms [min: 4ms, max: 147ms, s.d.: 45ms] │
+└────────────────────────────────────────────────────────────────┘
+PS C:\Users\User\Desktop\hustlehub-backend> $LASTEXITCODE
+0
