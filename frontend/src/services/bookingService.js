@@ -107,3 +107,14 @@ export function getFreelancerIncome(token) {
     token: token,
   });
 }
+
+// Fetch the authenticated freelancer's financial summary.
+// The backend currently supports only the 2027 tax year.
+export function getFinancialSummary(token) {
+  return bookingRequest(
+    "/transactions/financial-summary?taxYear=2027",
+    {
+      token: token,
+    }
+  );
+}

@@ -1,0 +1,10 @@
+> frontend@0.0.0 test:e2e:headed
+> playwright test --headed
+
+
+Running 2 tests using 1 worker
+
+  ✓  1 …-dashboard.e2e.js:90:1 › logged-out visitors cannot view the financial dashboard (2.7s)
+  ✓  2 …board.e2e.js:104:1 › freelancer can log in, view real financial data and refresh (4.9s)
+
+  2 passed (12.3s)

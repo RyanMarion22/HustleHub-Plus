@@ -10,4 +10,9 @@ cert/
 
 # Visual Studio local files
 .vs/
-```
+
+
+# Generated Playwright reports and debugging files
+/frontend/playwright-report/
+/frontend/test-results/
+/frontend/blob-report/
