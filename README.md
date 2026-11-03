@@ -574,3 +574,122 @@ return 429 until the rate-limit window expires.
 - [Newman results](evidence/part3/finance-newman-results.txt)
 - [MongoDB integration results](evidence/part3/finance-database-results.txt)
 
+
+## Part 3: Freelancer Financial Dashboard
+
+The Bookings & Income page uses the financial summary API to show the logged-in freelancer's recorded simulated earnings.
+
+### Dashboard features
+
+The dashboard displays:
+
+- Total simulated income within the supported tax period.
+- Estimated income tax after applying the primary rebate.
+- Income remaining after the estimated tax.
+- The number of transactions included in the summary.
+- Income for each of the twelve months in the tax year.
+- Monthly income bars that use the same scale for comparison.
+- A tax breakdown showing the amount before the rebate, the annual primary rebate and the remaining estimated tax.
+- The assumptions and limitations used in the estimate.
+- Bookings received by the freelancer.
+- A Refresh dashboard button for retrieving updated information.
+
+The financial summary includes only eligible transactions within the displayed tax period. The received bookings list is separate and can include bookings outside that period.
+
+The tax estimate is based on income recorded so far. It does not predict future earnings. All payments are simulated, and the estimate is not a final SARS assessment.
+
+The page displays appropriate messages while information is loading, when a request fails and when no income has been recorded.
+
+### Frontend unit tests
+
+Run these commands from the project root to install the frontend dependencies and execute the unit tests:
+
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd test
+```
+
+The verified test run passed all 34 tests across 8 test files.
+
+The financial summary service tests check successful responses, rejected requests and network failures. The dashboard tests check the summary cards, authenticated service calls, monthly bars, booking details, estimate assumptions, empty results, loading messages and error handling.
+
+### Production build
+
+Run the following command from the frontend folder:
+
+```powershell
+npm.cmd run build
+```
+
+The production build completed successfully.
+
+### Browser integration tests
+
+Playwright uses Chromium to test the website while the frontend and backend are running.
+
+The two verified browser tests confirm that:
+
+1. Visitors who are not logged in are redirected to the login page and cannot view the financial dashboard.
+2. A freelancer can log in, open the dashboard, see values that match the real API response and refresh the displayed information.
+
+These tests use an existing freelancer account and the real financial summary endpoint. They do not create bookings or replace API responses with simulated test data.
+
+#### Running the browser tests locally
+
+Start the backend from the project root in one terminal:
+
+```powershell
+npm.cmd start
+```
+
+Open a second terminal at the project root and start the frontend:
+
+```powershell
+cd frontend
+npm.cmd run dev
+```
+
+Open a third terminal in the frontend folder and install Chromium for Playwright:
+
+```powershell
+npx.cmd playwright install chromium
+```
+
+In the third terminal, enter the freelancer account details using the commands below.
+
+Run each command separately. When prompted, enter the requested email address or password and press Enter before running the next command.
+
+```powershell
+$env:E2E_FREELANCER_EMAIL = Read-Host "Enter freelancer email"
+$financeTestPassword = Read-Host "Enter freelancer password" -AsSecureString
+$env:E2E_FREELANCER_PASSWORD = [System.Net.NetworkCredential]::new("", $financeTestPassword).Password
+Remove-Variable financeTestPassword
+```
+
+Run the tests in that same terminal:
+
+```powershell
+npm.cmd run test:e2e:headed
+```
+
+This command displays the browser while the tests run. To run the tests without showing the browser window, use:
+
+```powershell
+npm.cmd run test:e2e
+```
+
+To view the generated HTML report, run:
+
+```powershell
+npm.cmd run test:e2e:report
+```
+
+The local Playwright configuration allows the test browser to use the development HTTPS certificate. It does not change the application's HTTPS settings.
+
+Do not save account credentials in test files or commit them to Git. Generated reports and traces are excluded from Git because they may contain account details and request information.
+
+Both browser tests passed in the verified run. The recorded text output is available in:
+
+`evidence/part3/finance-browser-results.txt`
+
