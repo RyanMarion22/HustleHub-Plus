@@ -1,0 +1,40 @@
+# Git and editor files
+.git
+.github
+.vscode
+.vs
+
+# Local dependencies
+**/node_modules
+
+# Frontend has its own image
+frontend
+
+# Environment files and credentials
+**/.env
+**/.env.*
+**/.npmrc
+**/*.pem
+**/*.key
+**/*.pfx
+**/*.p12
+cert
+**/*postman_environment*.json
+
+# Tests, evidence and documentation
+tests
+postman
+postman_Screenshots2
+evidence
+README.md
+
+# Generated files
+**/coverage
+**/dist
+**/playwright-report
+**/test-results
+**/blob-report
+**/*.log
+
+# Local archives
+**/*.zip
