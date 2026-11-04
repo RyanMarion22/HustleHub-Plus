@@ -1,0 +1,75 @@
+name: hustlehub
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: hustlehub-backend:part3
+    init: true
+
+    env_file:
+      - .env
+
+    environment:
+      NODE_ENV: production
+      PORT: "5000"
+      FRONTEND_ORIGIN: https://localhost:5173
+
+    ports:
+      - "127.0.0.1:5000:5000"
+
+    volumes:
+      - type: bind
+        source: ./cert/docker
+        target: /app/cert
+        read_only: true
+        bind:
+          create_host_path: false
+
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          const https = require('node:https');
+          const fs = require('node:fs');
+          const request = https.get(
+            'https://localhost:5000/',
+            { ca: fs.readFileSync('/app/cert/rootCA.pem') },
+            response => {
+              response.resume();
+              process.exit(response.statusCode === 200 ? 0 : 1);
+            }
+          );
+          request.on('error', () => process.exit(1));
+          request.setTimeout(4000, () => {
+            request.destroy();
+            process.exit(1);
+          });
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: hustlehub-frontend:part3
+
+    ports:
+      - "127.0.0.1:5173:8443"
+
+    volumes:
+      - type: bind
+        source: ./cert/docker
+        target: /etc/nginx/certs
+        read_only: true
+        bind:
+          create_host_path: false
+
+    depends_on:
+      backend:
+        condition: service_healthy
