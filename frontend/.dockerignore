@@ -1,0 +1,24 @@
+# Local dependencies and build output
+node_modules
+dist
+
+# Environment files and credentials
+**/.env
+**/.env.*
+**/.npmrc
+**/*.pem
+**/*.key
+**/*.pfx
+**/*.p12
+
+# Generated test output
+coverage
+playwright-report
+test-results
+blob-report
+
+# Git, editor files and logs
+.git
+.vscode
+.vs
+**/*.log

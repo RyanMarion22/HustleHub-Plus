@@ -693,3 +693,145 @@ Both browser tests passed in the verified run. The recorded text output is avail
 
 `evidence/part3/finance-browser-results.txt`
 
+
+## Part 3: Docker and Automated CI
+
+### Completed Docker configuration
+
+Docker Compose allows the backend and frontend to run together in separate containers.
+
+- The backend container serves the Node.js and Express API over HTTPS.
+- The frontend Dockerfile uses a multi-stage build. Node.js builds the React application, and Nginx serves the resulting files over HTTPS.
+- Nginx sends `/api` requests to the backend and checks its certificate against the local certificate authority.
+- Frontend pages can be opened directly using their routes.
+- Environment files and private certificates are excluded from the Docker build context.
+
+The project includes two Compose configurations:
+
+| File | Purpose |
+|---|---|
+| `compose.yaml` | Runs the application with the configured MongoDB Atlas connection. |
+| `compose.ci.yaml` | Runs the application with a separate MongoDB replica set for automated tests. |
+
+These configurations use the same local application ports and should therefore be run separately.
+
+### Starting the application with Docker
+
+Docker Desktop must be running with Linux containers enabled.
+
+Create the root `.env` file using `.env.example` as a guide. Provide the MongoDB connection string and JWT secret. The Atlas database user needs suitable permissions, and the connecting public IP address must be included in the Atlas access list.
+
+The Docker configuration requires the following local certificate files:
+
+```text
+cert/docker/localhost.pem
+cert/docker/localhost-key.pem
+cert/docker/rootCA.pem
+```
+
+If mkcert is not installed on Windows, run:
+
+```powershell
+winget install --id FiloSottile.mkcert --exact --source winget
+```
+
+After installation, open a new terminal. Run the following commands from the project root to generate the certificates:
+
+```powershell
+mkcert -install
+
+New-Item -ItemType Directory -Path .\cert\docker -Force
+
+mkcert -cert-file .\cert\docker\localhost.pem -key-file .\cert\docker\localhost-key.pem localhost 127.0.0.1 ::1 backend
+
+$hustleHubCaFolder = mkcert -CAROOT
+
+Copy-Item -Path (Join-Path $hustleHubCaFolder "rootCA.pem") -Destination .\cert\docker\rootCA.pem
+```
+
+Each group member should generate certificates on their own computer. The public CA certificate is copied into the project for certificate verification. The CA private key must not be shared or copied into the project.
+
+Before starting Docker Compose, stop any development servers or other containers using ports 5000 and 5173.
+
+Validate the configuration and start the application:
+
+```powershell
+docker compose config --quiet
+docker compose up -d --build --wait --wait-timeout 120
+docker compose ps
+```
+
+The application is available at:
+
+- Frontend: https://localhost:5173
+- Backend health endpoint: https://localhost:5000
+
+View the application logs with:
+
+```powershell
+docker compose logs --tail 40 backend frontend
+```
+
+To stop and remove the application containers, run:
+
+```powershell
+docker compose down
+```
+
+The MongoDB Atlas database is not deleted by this command.
+
+### Separate environment for automated tests
+
+The CI configuration starts an isolated MongoDB replica set. Application tests use the `hustlehub_ci` database.
+
+The `scripts/seed-ci-users.js` script creates and verifies the freelancer and client accounts needed for testing. Their passwords are supplied through environment variables.
+
+MongoDB integration tests run against the separate `hustlehub_finance_tests` database. Each test run creates its own temporary collection.
+
+The `scripts/run-ci-newman.js` script passes test credentials to the finance Postman collection. HTTPS connections are verified using the public test CA certificate.
+
+Browser tests sign in with the CI freelancer account and compare the dashboard values with the actual API response. These tests do not create bookings.
+
+### GitHub Actions pipeline
+
+The workflow is defined in `.github/workflows/ci.yml` and runs when code is pushed or a pull request triggers it.
+
+The pipeline carries out the following tasks:
+
+1. Installs the backend and frontend dependencies.
+2. Runs the backend and frontend unit tests.
+3. Builds the frontend application.
+4. Installs Chromium for Playwright.
+5. Creates temporary test credentials and HTTPS certificates.
+6. Validates the CI Compose configuration.
+7. Starts the isolated MongoDB replica set.
+8. Prepares the test accounts.
+9. Runs the MongoDB integration tests.
+10. Builds and starts the backend and frontend containers.
+11. Executes the finance API tests using Newman.
+12. Runs the Playwright browser integration tests.
+13. Outputs the container status and logs.
+14. Removes the test containers and their volumes.
+
+The workflow runs on Ubuntu 22.04. Selecting this runner resolved the MongoDB startup problem caused by the newer Linux kernel on the previous runner.
+
+If a test or build fails, the CI job reports a failure. A successful run confirms that the configured checks passed; it does not confirm that every project requirement is complete.
+
+### Confirmed CI results
+
+On 4 November 2026, the push and pull-request workflows both passed for this commit:
+
+```text
+4af67e82cba0ac41a45db7b1dc8dda3c7e1ea1dc
+```
+
+All steps in the recorded pull-request run completed successfully. These included the database integration tests, application container startup, finance API tests and browser tests.
+
+- [Successful GitHub Actions run](https://github.com/EMKNPM/insy7314-insy-7314-assignment-1-poe-ree013/actions/runs/41884263484)
+- [GitHub CI evidence](evidence/part3/github-ci-results.json)
+- [Backend Docker evidence](evidence/part3/backend-docker-results.txt)
+- [Docker Compose evidence](evidence/part3/docker-compose-results.txt)
+- [Local isolated test-environment evidence](evidence/part3/ci-local-results.txt)
+
+This evidence applies to the recorded commit. Changes made afterward are checked in separate workflow runs.
+

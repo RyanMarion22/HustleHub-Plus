@@ -1,0 +1,33 @@
+﻿NAME                      IMAGE                   COMMAND                  SERVICE    CREATED          STATUS                    PORTS
+hustlehub-ci-backend-1    hustlehub-backend:ci    "docker-entrypoint.sΓÇª"   backend    4 minutes ago    Up 4 minutes (healthy)    127.0.0.1:5000->5000/tcp
+hustlehub-ci-frontend-1   hustlehub-frontend:ci   "/docker-entrypoint.ΓÇª"   frontend   4 minutes ago    Up 4 minutes              127.0.0.1:5173->8443/tcp
+hustlehub-ci-mongo-1      mongo:8.0               "docker-entrypoint.sΓÇª"   mongo      13 minutes ago   Up 13 minutes (healthy)   127.0.0.1:27018->27017/tcp
+backend-1  | Γùç injected env (0) from .env // tip: Γîü auth for agents [www.vestauth.com]
+backend-1  | Connecting to MongoDB Atlas...
+backend-1  | MongoDB connected successfully: hustlehub_ci
+backend-1  | MongoDB connection established.
+backend-1  | HTTPS server running at https://localhost:5000
+backend-1  | ValidationError: The 'X-Forwarded-For' header is set but the Express 'trust proxy' setting is false (default). This could indicate a misconfiguration which would prevent express-rate-limit from accurately identifying users. See https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/ for more information.
+backend-1  |     at Object.xForwardedForHeader (/app/node_modules/express-rate-limit/dist/index.cjs:401:13)
+backend-1  |     at wrappedValidations.<computed> [as xForwardedForHeader] (/app/node_modules/express-rate-limit/dist/index.cjs:726:22)
+backend-1  |     at Object.keyGenerator (/app/node_modules/express-rate-limit/dist/index.cjs:836:20)
+backend-1  |     at /app/node_modules/express-rate-limit/dist/index.cjs:926:32
+backend-1  |     at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+backend-1  |     at async /app/node_modules/express-rate-limit/dist/index.cjs:879:5 {
+backend-1  |   code: 'ERR_ERL_UNEXPECTED_X_FORWARDED_FOR',
+backend-1  |   help: 'https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/'
+backend-1  | }
+
+
+Local CI environment verification:
+- MongoDB runs in a separate Docker container.
+- The backend connects to the hustlehub_ci database.
+- Two generated test accounts were created and verified.
+- Backend unit tests: 31 passed.
+- Database integration tests against local MongoDB: 6 passed.
+- Playwright tests against the CI application: 2 passed.
+
+The captured startup log still says "Connecting to MongoDB Atlas...".
+This was a hard-coded message. The connection used local MongoDB,
+as configured in compose.ci.yaml. The source message has since
+been updated to "Connecting to MongoDB...".

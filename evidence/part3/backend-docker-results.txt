@@ -1,0 +1,17 @@
+﻿Γùç injected env (0) from .env // tip: Γùê secrets for agents [www.dotenvx.com]
+Connecting to MongoDB Atlas...
+MongoDB connected successfully: hustlehub
+MongoDB connection established.
+HTTPS server running at https://localhost:5000
+CONTAINER ID   IMAGE                     COMMAND                  CREATED         STATUS         PORTS                      NAMES
+654f3c59f7fb   hustlehub-backend:part3   "docker-entrypoint.sΓÇª"   6 minutes ago   Up 6 minutes   127.0.0.1:5000->5000/tcp   hustlehub-backend-check
+
+
+Manual HTTPS check
+URL: https://localhost:5000/
+
+Observed browser response:
+{
+  "success": true,
+  "message": "HustleHub+ API is running securely over HTTPS"
+}
