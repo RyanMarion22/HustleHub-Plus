@@ -1,0 +1,147 @@
+name: HustleHub CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+
+      - name: Install backend dependencies
+        run: npm ci
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Run backend unit tests
+        run: npm test
+
+      - name: Run frontend unit tests
+        working-directory: frontend
+        run: npm test
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+
+      - name: Install Chromium for browser tests
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Generate temporary test credentials
+        run: |
+          test_password="Hh!$(openssl rand -hex 24)"
+          jwt_secret="$(openssl rand -hex 32)"
+
+          echo "::add-mask::$test_password"
+          echo "::add-mask::$jwt_secret"
+
+          {
+            echo "CI_TEST_PASSWORD=$test_password"
+            echo "CI_JWT_SECRET=$jwt_secret"
+            echo "E2E_FREELANCER_EMAIL=freelancer@hustlehub.example"
+            echo "E2E_FREELANCER_PASSWORD=$test_password"
+          } >> "$GITHUB_ENV"
+
+      - name: Generate temporary HTTPS certificates
+        run: |
+          mkdir -p cert/docker
+
+          openssl req -x509 -newkey rsa:2048 -sha256 -nodes \
+            -keyout "$RUNNER_TEMP/hustlehub-ca-key.pem" \
+            -out cert/docker/rootCA.pem \
+            -days 2 \
+            -subj "/CN=HustleHub CI CA" \
+            -addext "basicConstraints=critical,CA:TRUE" \
+            -addext "keyUsage=critical,keyCertSign,cRLSign"
+
+          openssl req -new -newkey rsa:2048 -sha256 -nodes \
+            -keyout cert/docker/localhost-key.pem \
+            -out "$RUNNER_TEMP/hustlehub-server.csr" \
+            -subj "/CN=localhost"
+
+          cat > "$RUNNER_TEMP/hustlehub-server.ext" <<'EOF'
+          basicConstraints=critical,CA:FALSE
+          keyUsage=critical,digitalSignature,keyEncipherment
+          extendedKeyUsage=serverAuth
+          subjectAltName=DNS:localhost,DNS:backend,IP:127.0.0.1,IP:::1
+          EOF
+
+          openssl x509 -req \
+            -in "$RUNNER_TEMP/hustlehub-server.csr" \
+            -CA cert/docker/rootCA.pem \
+            -CAkey "$RUNNER_TEMP/hustlehub-ca-key.pem" \
+            -CAserial "$RUNNER_TEMP/hustlehub-ca.srl" \
+            -CAcreateserial \
+            -out cert/docker/localhost.pem \
+            -days 2 \
+            -sha256 \
+            -extfile "$RUNNER_TEMP/hustlehub-server.ext"
+
+          chmod 644 cert/docker/localhost.pem cert/docker/rootCA.pem
+          sudo chown 1000:1000 cert/docker/localhost-key.pem
+          sudo chmod 600 cert/docker/localhost-key.pem
+
+      - name: Validate CI Compose configuration
+        run: docker compose -f compose.ci.yaml config --quiet
+
+      - name: Start isolated MongoDB
+        run: |
+          docker compose -f compose.ci.yaml up \
+            -d --wait --wait-timeout 180 mongo
+
+      - name: Create test accounts
+        run: node scripts/seed-ci-users.js
+
+      - name: Run MongoDB integration tests
+        env:
+          MONGO_URI: mongodb://127.0.0.1:27018/?replicaSet=rs0&directConnection=true
+        run: npm run test:integration
+
+      - name: Build and start application containers
+        run: |
+          docker compose -f compose.ci.yaml up \
+            -d --build --wait --wait-timeout 180
+
+      - name: Run finance API tests
+        run: npm run test:api:ci
+
+      - name: Run browser integration tests
+        working-directory: frontend
+        run: npm run test:e2e
+
+      - name: Show container status and logs
+        if: ${{ always() && env.CI_JWT_SECRET != '' }}
+        run: |
+          docker compose -f compose.ci.yaml ps -a
+          docker compose -f compose.ci.yaml logs --no-color --tail 80
+
+      - name: Stop and remove the test containers
+        if: ${{ always() && env.CI_JWT_SECRET != '' }}
+        run: docker compose -f compose.ci.yaml down --volumes
