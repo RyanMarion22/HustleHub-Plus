@@ -169,7 +169,7 @@ const PORT = process.env.PORT || 5000;
 
 async function startServer() {
   try {
-    console.log('Connecting to MongoDB Atlas...');
+    console.log('Connecting to MongoDB...');
 
     await connectDB();
 
