@@ -84,3 +84,26 @@ Manual browser checks against the Docker Compose application:
 - Freelancer login worked.
 - Bookings & Income displayed income and bookings.
 - Refresh dashboard worked.
+
+
+Playwright browser tests against the Docker Compose application: 
+
+PS C:\Users\User\Desktop\hustlehub-backend> cd C:\Users\User\Desktop\hustlehub-backend\frontend
+PS C:\Users\User\Desktop\hustlehub-backend\frontend> npm.cmd run test:e2e:headed
+
+> frontend@0.0.0 test:e2e:headed
+> playwright test --headed
+
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e\finance-dashboard.e2e.js:90:1 › logged-out visitors cannot view the financial dashboard (1.7s)
+  ✓  2 …mium] › e2e\finance-dashboard.e2e.js:104:1 › freelancer can log in, view real financial data and refresh (3.8s)
+
+  2 passed (7.1s)
+
+To open last HTML report run:
+
+  npx playwright show-report
+
+PS C:\Users\User\Desktop\hustlehub-backend\frontend>
