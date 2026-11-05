@@ -1,0 +1,18 @@
+﻿HustleHub Part 3 - Frontend static analysis
+Date: 5 November 2026
+Tool: Oxlint
+Command: npm.cmd run lint
+Scope: 33 frontend files checked with 104 rules
+
+Before: 7 warnings, 0 errors.
+After:  0 warnings, 0 errors.
+
+Changes:
+- Removed unused gig service imports from GigForm.test.jsx and unused authentication code from GigDetails.jsx.
+- Updated GigBrowse.jsx so changing a search or category starts the loading state and clears the previous error.
+- Updated GigForm.jsx to display the sign-in message directly when editing requires a token.
+- Updated MyBookings.jsx and MyGigs.jsx to initialise loading from the session token and start a fresh list when the session changes.
+
+Verification:
+- npm.cmd test: 34 tests passed across 8 files.
+- npm.cmd run build: production build succeeded.

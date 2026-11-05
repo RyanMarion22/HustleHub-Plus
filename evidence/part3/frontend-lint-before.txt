@@ -1,0 +1,101 @@
+﻿
+> frontend@0.0.0 lint
+> oxlint
+
+
+  ! eslint(no-unused-vars): Identifier 'getMyGigById' is imported but never used.
+    ,-[src/pages/GigForm.test.jsx:23:3]
+ 22 |   createGig,
+ 23 |   getMyGigById,
+    :   ^^^^^^|^^^^^
+    :         `-- 'getMyGigById' is imported here
+ 24 |   updateGig
+    `----
+  help: Consider removing this import.
+
+  ! eslint(no-unused-vars): Identifier 'updateGig' is imported but never used.
+    ,-[src/pages/GigForm.test.jsx:24:3]
+ 23 |   getMyGigById,
+ 24 |   updateGig
+    :   ^^^^|^^^^
+    :       `-- 'updateGig' is imported here
+ 25 | } from '../services/gigService';
+    `----
+  help: Consider removing this import.
+
+  ! react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders
+    ,-[src/pages/MyGigs.jsx:39:5]
+ 37 | 
+ 38 |   useEffect(() => {
+    :   ^^^^|^^^^
+    :       `-- This is the containing effect
+ 39 |     loadGigs();
+    :     ^^^^|^^^
+    :         `-- Avoid calling setState() directly within an effect
+ 40 |   }, [loadGigs]);
+    `----
+  help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.
+  note: React Compiler skipped optimizing this component or hook. Additional guidance: https://react.dev/reference/eslint-plugin-react-hooks/lints/set-state-in-effect
+
+  ! react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders
+    ,-[src/pages/GigForm.jsx:44:7]
+ 40 | 
+ 41 | useEffect(() => {
+    : ^^^^|^^^^
+    :     `-- This is the containing effect
+ 42 |   if (!editing || !token) {
+ 43 |     if (editing && !token) {
+ 44 |       setError('You must be logged in to edit a gig.');
+    :       ^^^^|^^^
+    :           `-- Avoid calling setState() directly within an effect
+ 45 |       setLoading(false);
+    `----
+  help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.
+  note: React Compiler skipped optimizing this component or hook. Additional guidance: https://react.dev/reference/eslint-plugin-react-hooks/lints/set-state-in-effect
+
+  ! react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders
+    ,-[src/pages/MyBookings.jsx:15:3]
+ 14 | 
+ 15 |   useEffect(() => {
+    :   ^^^^|^^^^
+    :       `-- This is the containing effect
+ 16 |     let cancelled = false;
+    `----
+    ,-[src/pages/MyBookings.jsx:39:7]
+ 38 |     } else {
+ 39 |       setLoading(false);
+    :       ^^^^^|^^^^
+    :            `-- Avoid calling setState() directly within an effect
+ 40 |     }
+    `----
+  help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.
+  note: React Compiler skipped optimizing this component or hook. Additional guidance: https://react.dev/reference/eslint-plugin-react-hooks/lints/set-state-in-effect
+
+  ! eslint(no-unused-vars): Variable 'user' is declared but never used. Unused variables should start with a '_'.
+    ,-[src/pages/GigDetails.jsx:12:7]
+ 11 | const { session } = useAuth();
+ 12 | const user = session?.user;
+    :       ^^|^
+    :         `-- 'user' is declared here
+ 13 | 
+    `----
+  help: Consider removing this declaration.
+
+  ! react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders
+    ,-[src/pages/GigBrowse.jsx:26:5]
+ 22 | 
+ 23 |   useEffect(() => {
+    :   ^^^^|^^^^
+    :       `-- This is the containing effect
+ 24 |     let cancelled = false;
+ 25 | 
+ 26 |     setLoading(true);
+    :     ^^^^^|^^^^
+    :          `-- Avoid calling setState() directly within an effect
+ 27 |     setError('');
+    `----
+  help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.
+  note: React Compiler skipped optimizing this component or hook. Additional guidance: https://react.dev/reference/eslint-plugin-react-hooks/lints/set-state-in-effect
+
+Found 7 warnings and 0 errors.
+Finished in 85ms on 33 files with 104 rules using 8 threads.

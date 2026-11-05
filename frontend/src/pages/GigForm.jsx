@@ -39,14 +39,9 @@ const [error, setError] = useState('');
 
 
 useEffect(() => {
-  if (!editing || !token) {
-    if (editing && !token) {
-      setError('You must be logged in to edit a gig.');
-      setLoading(false);
-    }
+   if (!editing || !token) {
     return;
   }
-
   let cancelled = false;
 
   getMyGigById(token, id)
@@ -128,6 +123,10 @@ try {
 }
 
 
+}
+
+if (editing && !token) {
+  return <p role="alert">You must be logged in to edit a gig.</p>;
 }
 
 if (loading) return <p role="status">Loading gig...</p>;

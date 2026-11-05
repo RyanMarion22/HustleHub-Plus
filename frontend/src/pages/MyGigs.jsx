@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 import { deleteGig, getMyGigs } from '../services/gigService';
@@ -7,37 +7,47 @@ import { deleteGig, getMyGigs } from '../services/gigService';
 export default function MyGigs() {
   const { token } = useAuth();
 
+  return <MyGigList key={token ?? 'signed-out'} token={token} />;
+}
+
+function MyGigList({ token }) {
   const [gigs, setGigs] = useState([]);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(
+    token ? '' : 'Please log in to view your gigs.'
+  );
   const [message, setMessage] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(token));
   const [deletingId, setDeletingId] = useState(null);
 
-  // Load the logged-in freelancer's gigs.
-  const loadGigs = useCallback(async () => {
-    if (!token) {
-      setGigs([]);
-      setError('Please log in to view your gigs.');
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    setError('');
-
-    try {
-      const result = await getMyGigs(token);
-      setGigs(result.gigs || []);
-    } catch (err) {
-      setError(err.message || 'Failed to load your gigs.');
-    } finally {
-      setLoading(false);
-    }
-  }, [token]);
-
   useEffect(() => {
+    if (!token) return;
+
+    let cancelled = false;
+
+    async function loadGigs() {
+      try {
+        const result = await getMyGigs(token);
+
+        if (!cancelled) {
+          setGigs(result.gigs || []);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.message || 'Failed to load your gigs.');
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
     loadGigs();
-  }, [loadGigs]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
 
   // Delete a gig after confirmation.
   async function handleDelete(gig) {
