@@ -19,9 +19,8 @@ import { AuthContext } from '../context/AuthContext';
 import GigForm from './GigForm';
 
 import {
-  createGig,
-  getMyGigById,
-  updateGig
+  createGig
+  
 } from '../services/gigService';
 
 vi.mock('../services/gigService', () => ({

@@ -23,8 +23,7 @@ export default function GigBrowse() {
   useEffect(() => {
     let cancelled = false;
 
-    setLoading(true);
-    setError('');
+   
 
     getGigs({ search, category })
       .then((data) => {
@@ -64,7 +63,11 @@ export default function GigBrowse() {
           <input
             type="search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+                        onChange={(e) => {
+              setLoading(true);
+              setError('');
+              setSearch(e.target.value);
+            }}
             placeholder="Try web development..."
           />
         </label>
@@ -73,7 +76,11 @@ export default function GigBrowse() {
           Category
           <select
             value={category}
-            onChange={(e) => setCategory(e.target.value)}
+                       onChange={(e) => {
+              setLoading(true);
+              setError('');
+              setCategory(e.target.value);
+            }}
           >
             <option value="">All categories</option>
             {categories.map((item) => (

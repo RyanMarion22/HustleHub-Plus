@@ -835,3 +835,30 @@ All steps in the recorded pull-request run completed successfully. These include
 
 This evidence applies to the recorded commit. Changes made afterward are checked in separate workflow runs.
 
+## Part 3: Static analysis and dependency checks
+
+### Frontend code analysis
+
+Oxlint checked 33 frontend files and initially reported seven warnings. Three involved imports or variables that were never used. The other four flagged React components that updated their state as soon as an effect ran.
+
+We removed the unused code and adjusted how the gig and booking pages respond to loading, errors and session changes. For example, changing the search text or selecting a different category now tells the gig browsing page to display its loading message while it fetches the results.
+
+We then ran the same 104 Oxlint rules again. The scan finished with zero warnings and zero errors. All 34 frontend tests passed, and the frontend production build completed successfully.
+
+### Automated checks in GitHub Actions
+
+GitHub Actions runs the following checks on pushes and pull requests:
+
+| Check | When the CI job fails |
+|---|---|
+| Frontend code analysis | Oxlint detects a warning or an error. |
+| Backend production dependency audit | npm finds a known vulnerability with a severity of low or higher. |
+| Frontend production dependency audit | npm finds a known vulnerability with a severity of low or higher. |
+
+All three checks passed in the recorded GitHub Actions run. On 5 November 2026, the local backend and frontend audits also reported zero known vulnerabilities in their production dependencies. Both audits use `--omit=dev`, which excludes development dependencies. The earlier findings in Newman's development dependency chain therefore remain a separate issue.
+
+### Verification evidence
+
+- [Initial frontend lint results](evidence/part3/frontend-lint-before.txt)
+- [Frontend lint results after the fixes](evidence/part3/frontend-lint-after.txt)
+- [GitHub Actions results for the lint check and both audits](evidence/part3/static-analysis-ci-results.json)

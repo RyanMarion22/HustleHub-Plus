@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { getGig } from '../services/gigService';
-import { useAuth } from "../context/AuthContext";
+
 
 export default function GigDetails() {
 const { id } = useParams();
 const [gig, setGig] = useState(null);
 const [error, setError] = useState('');
 const [loading, setLoading] = useState(true);
-const { session } = useAuth();
-const user = session?.user;
+
+
 
 useEffect(() => {
 let cancelled = false;

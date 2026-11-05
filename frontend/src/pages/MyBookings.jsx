@@ -6,18 +6,26 @@ import { getMyBookings } from '../services/bookingService';
 
 export default function MyBookings() {
   const { session } = useAuth();
+  const token = session?.token;
+
+  return <BookingList key={token ?? 'signed-out'} token={token} />;
+}
+
+function BookingList({ token }) {
   const location = useLocation();
 
   const [bookings, setBookings] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(token));
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (!token) return;
+
     let cancelled = false;
 
     async function loadBookings() {
       try {
-        const data = await getMyBookings(session?.token);
+        const data = await getMyBookings(token);
 
         if (!cancelled) {
           setBookings(data.bookings || []);
@@ -33,16 +41,12 @@ export default function MyBookings() {
       }
     }
 
-    if (session?.token) {
-      loadBookings();
-    } else {
-      setLoading(false);
-    }
+    loadBookings();
 
     return () => {
       cancelled = true;
     };
-  }, [session?.token]);
+  }, [token]);
 
   return (
     <section className="booking-page">
