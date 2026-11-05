@@ -366,394 +366,47 @@ Backend behaviour is tested separately using Postman and Newman.
 
 ---
 
-# Part 3: Freelancer Financial API
+# HustleHub+ | Part 3
 
-## Completed functionality
+HustleHub+ connects clients with freelancers who advertise services as gigs. Part 3 adds a financial dashboard where freelancers can see their simulated booking income and estimated income tax. It also includes Docker setup, automated testing through GitHub Actions, static analysis, dependency checks and application logging.
 
-The financial API allows a logged-in freelancer to view their simulated
-income, estimated income tax and monthly income totals.
+## Run the application with Docker
 
-Endpoint:
+Run the following commands in PowerShell from the project root. Docker Desktop must be running with Linux containers enabled.
 
-```http
-GET /api/transactions/financial-summary?taxYear=2027
-Authorization: Bearer <freelancer-token>
-```
-
-Only authenticated users with the freelancer role can access this
-endpoint. The system uses the logged-in user's ID to retrieve their
-income. Supplying another freelancer's ID through query parameters does
-not give access to that freelancer's financial information.
-
-The existing `/api/transactions/income` endpoint remains available.
-
-## Tax estimation
-
-The calculator uses the SARS individual income tax table for the
-2027 tax year, from 1 March 2026 to 28 February 2027.
-
-Source:
-[SARS: Rates of Tax for Individuals](https://www.sars.gov.za/tax-rates/income-tax/rates-of-tax-for-individuals/)
-
-The calculator validates the income, selects the correct progressive tax
-bracket and calculates the tax before deducting the R17,820 primary
-rebate. If the result is negative, the estimated tax is set to zero.
-Monetary results are rounded to two decimal places.
-
-For example, taxable income of R100,000 produces:
-
-- Tax before the rebate: R18,000.
-- Primary rebate: R17,820.
-- Estimated tax: R180.
-- Income remaining after estimated tax: R99,820.
-
-### Assumptions and limitations
-
-- The individual is assumed to be younger than 65.
-- Recorded simulated income is treated as taxable income.
-- Other income, deductible expenses, medical credits and tax already paid
-  are excluded.
-- The estimate uses income recorded so far without predicting future
-  earnings.
-- The full annual primary rebate is applied. This is not a monthly PAYE
-  calculation.
-- Payments are simulated and do not confirm that real money was paid.
-- Only the 2027 tax year is supported.
-- Income must be between R0 and R1 billion. The upper limit is an
-  application validation rule, not a SARS rule.
-- The result is an estimate, not a final SARS assessment.
-
-## Income filtering and monthly totals
-
-The financial summary includes only transactions that:
-
-- Belong to the logged-in freelancer.
-- Have status `simulated_completed`.
-- Have type `booking_payment`.
-- Use currency `ZAR`.
-- Fall within the supported tax year and before the current cutoff.
-
-The tax period starts at 00:00 on 1 March 2026 in South African time,
-inclusive. Transactions at or after 00:00 on 1 March 2027 are excluded.
-Future-dated transactions are also excluded.
-
-Transactions are grouped using the `Africa/Johannesburg` timezone.
-The response includes twelve months, from March 2026 to February 2027.
-Months without included transactions have zero income and zero
-transactions. These values are not forecasts.
-
-Transaction amounts are rounded to cents before aggregation.
-
-## API response
-
-| Field | Description |
+| Configuration | Purpose |
 |---|---|
-| `success` | Indicates whether the request succeeded |
-| `taxYear` | Supported tax year: 2027 |
-| `currency` | ZAR |
-| `simulated` | Identifies simulated financial data |
-| `generatedAt` | Date and time the summary was generated |
-| `period` | Tax-period dates and timezone |
-| `summary.totalIncome` | Total included income |
-| `summary.transactionCount` | Number of included transactions |
-| `summary.estimatedTax` | Estimated tax after the rebate |
-| `summary.incomeAfterEstimatedTax` | Income minus estimated tax |
-| `tax` | Calculation details and assumed age group |
-| `monthlyIncome` | Twelve monthly income and transaction-count entries |
-| `assumptions` | Explanations of the estimate's scope |
+| `compose.yaml` | Runs the frontend and backend using MongoDB Atlas. |
+| `compose.ci.yaml` | Runs the application with an isolated MongoDB replica set for automated tests. |
 
-## Access controls and error handling
+Both configurations use ports `5000` and `5173`. Run one configuration at a time.
 
-| Situation | HTTP status |
-|---|---:|
-| Authenticated freelancer requesting a supported year | 200 |
-| Unsupported or incorrectly formatted tax year | 400 |
-| Missing, invalid or expired token | 401 |
-| Authenticated client accessing freelancer finances | 403 |
+### 1. Configure the database and application secret
 
-Financial responses include `Cache-Control: no-store` to prevent caching.
-Database errors are passed to the application's error handler.
+Create a local `.env` file using `.env.example` as a guide. Set `MONGO_URI` to your MongoDB Atlas connection string and `JWT_SECRET` to a long, randomly generated secret. Your database user needs access to the `hustlehub` database, and your public IP address must be on the Atlas access list.
 
-## Backend unit tests
+### 2. Set up local HTTPS
 
-Run from the project root:
-
-```powershell
-npm.cmd test
-```
-
-Verified result: 31 tests passed with no failures.
-
-The tests cover tax brackets, rebates, input validation, monetary rounding,
-controller query filters, monthly summaries, empty results and error
-forwarding.
-
-The controller unit tests use simulated database results.
-
-## MongoDB integration tests
-
-Run from the project root:
-
-```powershell
-npm.cmd run test:integration
-```
-
-The tests use `MONGO_URI` from the root `.env` file and connect to the
-separate `hustlehub_finance_tests` database. The database user needs
-appropriate permissions for this database.
-
-Each run creates a uniquely named temporary collection. The collection
-is removed afterward and the connection is closed. Temporary data may
-remain if the process is forcibly stopped.
-
-Verified result: five individual checks and their parent test passed,
-reported by Node as six passing tests with no failures.
-
-The tests execute the controller's aggregation pipeline against real
-MongoDB data to check:
-
-- Eligible income selection.
-- South African month boundaries.
-- Separation of different freelancers' income.
-- Rejection of attempts to select another freelancer through query
-  parameters.
-- Zero totals for a freelancer without transactions.
-
-These tests call the controller directly. HTTP authentication and role
-restrictions are tested separately through Newman.
-
-## Newman API tests
-
-Collection:
-
-`postman/Hustlehub Part 3.postman_collection.json`
-
-The collection logs in as a freelancer and a client, captures temporary
-tokens automatically and tests the financial-summary endpoint.
-
-It requires existing test accounts and these environment variables:
-
-- `freelancerEmail`
-- `freelancerPassword`
-- `clientEmail`
-- `clientPassword`
-
-Credentials are stored in a private environment file outside the
-repository. The collection contains variable references instead of
-embedded credentials.
-
-Start the backend:
-
-```powershell
-npm.cmd start
-```
-
-In another terminal at the project root, run:
-
-```powershell
-.\node_modules\.bin\newman.cmd run "postman/Hustlehub Part 3.postman_collection.json" -e "$env:USERPROFILE\HustleHub-Local.postman_environment.json" --ssl-extra-ca-certs "cert/localhost.pem"
-```
-
-The certificate argument must match the local HTTPS setup. If a separate
-local certificate authority issued the server certificate, use that
-authority's public certificate.
-
-Verified result: seven requests, eighteen passing assertions, no failures
-and exit code 0.
-
-The checks cover successful login, financial-response structure,
-consistency of totals, missing-token rejection, unsupported tax years and
-client access rejection.
-
-The collection currently targets `https://localhost:5000`.
-Authentication rate limiting remains enabled, so repeated runs may
-return 429 until the rate-limit window expires.
-
-## Testing evidence
-
-- [Newman results](evidence/part3/finance-newman-results.txt)
-- [MongoDB integration results](evidence/part3/finance-database-results.txt)
-
-
-## Part 3: Freelancer Financial Dashboard
-
-The Bookings & Income page uses the financial summary API to show the logged-in freelancer's recorded simulated earnings.
-
-### Dashboard features
-
-The dashboard displays:
-
-- Total simulated income within the supported tax period.
-- Estimated income tax after applying the primary rebate.
-- Income remaining after the estimated tax.
-- The number of transactions included in the summary.
-- Income for each of the twelve months in the tax year.
-- Monthly income bars that use the same scale for comparison.
-- A tax breakdown showing the amount before the rebate, the annual primary rebate and the remaining estimated tax.
-- The assumptions and limitations used in the estimate.
-- Bookings received by the freelancer.
-- A Refresh dashboard button for retrieving updated information.
-
-The financial summary includes only eligible transactions within the displayed tax period. The received bookings list is separate and can include bookings outside that period.
-
-The tax estimate is based on income recorded so far. It does not predict future earnings. All payments are simulated, and the estimate is not a final SARS assessment.
-
-The page displays appropriate messages while information is loading, when a request fails and when no income has been recorded.
-
-### Frontend unit tests
-
-Run these commands from the project root to install the frontend dependencies and execute the unit tests:
-
-```powershell
-cd frontend
-npm.cmd ci
-npm.cmd test
-```
-
-The verified test run passed all 34 tests across 8 test files.
-
-The financial summary service tests check successful responses, rejected requests and network failures. The dashboard tests check the summary cards, authenticated service calls, monthly bars, booking details, estimate assumptions, empty results, loading messages and error handling.
-
-### Production build
-
-Run the following command from the frontend folder:
-
-```powershell
-npm.cmd run build
-```
-
-The production build completed successfully.
-
-### Browser integration tests
-
-Playwright uses Chromium to test the website while the frontend and backend are running.
-
-The two verified browser tests confirm that:
-
-1. Visitors who are not logged in are redirected to the login page and cannot view the financial dashboard.
-2. A freelancer can log in, open the dashboard, see values that match the real API response and refresh the displayed information.
-
-These tests use an existing freelancer account and the real financial summary endpoint. They do not create bookings or replace API responses with simulated test data.
-
-#### Running the browser tests locally
-
-Start the backend from the project root in one terminal:
-
-```powershell
-npm.cmd start
-```
-
-Open a second terminal at the project root and start the frontend:
-
-```powershell
-cd frontend
-npm.cmd run dev
-```
-
-Open a third terminal in the frontend folder and install Chromium for Playwright:
-
-```powershell
-npx.cmd playwright install chromium
-```
-
-In the third terminal, enter the freelancer account details using the commands below.
-
-Run each command separately. When prompted, enter the requested email address or password and press Enter before running the next command.
-
-```powershell
-$env:E2E_FREELANCER_EMAIL = Read-Host "Enter freelancer email"
-$financeTestPassword = Read-Host "Enter freelancer password" -AsSecureString
-$env:E2E_FREELANCER_PASSWORD = [System.Net.NetworkCredential]::new("", $financeTestPassword).Password
-Remove-Variable financeTestPassword
-```
-
-Run the tests in that same terminal:
-
-```powershell
-npm.cmd run test:e2e:headed
-```
-
-This command displays the browser while the tests run. To run the tests without showing the browser window, use:
-
-```powershell
-npm.cmd run test:e2e
-```
-
-To view the generated HTML report, run:
-
-```powershell
-npm.cmd run test:e2e:report
-```
-
-The local Playwright configuration allows the test browser to use the development HTTPS certificate. It does not change the application's HTTPS settings.
-
-Do not save account credentials in test files or commit them to Git. Generated reports and traces are excluded from Git because they may contain account details and request information.
-
-Both browser tests passed in the verified run. The recorded text output is available in:
-
-`evidence/part3/finance-browser-results.txt`
-
-
-## Part 3: Docker and Automated CI
-
-### Completed Docker configuration
-
-Docker Compose allows the backend and frontend to run together in separate containers.
-
-- The backend container serves the Node.js and Express API over HTTPS.
-- The frontend Dockerfile uses a multi-stage build. Node.js builds the React application, and Nginx serves the resulting files over HTTPS.
-- Nginx sends `/api` requests to the backend and checks its certificate against the local certificate authority.
-- Frontend pages can be opened directly using their routes.
-- Environment files and private certificates are excluded from the Docker build context.
-
-The project includes two Compose configurations:
-
-| File | Purpose |
-|---|---|
-| `compose.yaml` | Runs the application with the configured MongoDB Atlas connection. |
-| `compose.ci.yaml` | Runs the application with a separate MongoDB replica set for automated tests. |
-
-These configurations use the same local application ports and should therefore be run separately.
-
-### Starting the application with Docker
-
-Docker Desktop must be running with Linux containers enabled.
-
-Create the root `.env` file using `.env.example` as a guide. Provide the MongoDB connection string and JWT secret. The Atlas database user needs suitable permissions, and the connecting public IP address must be included in the Atlas access list.
-
-The Docker configuration requires the following local certificate files:
-
-```text
-cert/docker/localhost.pem
-cert/docker/localhost-key.pem
-cert/docker/rootCA.pem
-```
-
-If mkcert is not installed on Windows, run:
+Each teammate should generate certificates on their own computer. If mkcert is not installed, run:
 
 ```powershell
 winget install --id FiloSottile.mkcert --exact --source winget
 ```
 
-After installation, open a new terminal. Run the following commands from the project root to generate the certificates:
+Open a new PowerShell terminal in the project root and run:
 
 ```powershell
 mkcert -install
-
 New-Item -ItemType Directory -Path .\cert\docker -Force
-
 mkcert -cert-file .\cert\docker\localhost.pem -key-file .\cert\docker\localhost-key.pem localhost 127.0.0.1 ::1 backend
 
-$hustleHubCaFolder = mkcert -CAROOT
-
-Copy-Item -Path (Join-Path $hustleHubCaFolder "rootCA.pem") -Destination .\cert\docker\rootCA.pem
+$caFolder = mkcert -CAROOT
+Copy-Item (Join-Path $caFolder 'rootCA.pem') .\cert\docker\rootCA.pem
 ```
 
-Each group member should generate certificates on their own computer. The public CA certificate is copied into the project for certificate verification. The CA private key must not be shared or copied into the project.
+Keep `.env` and private keys out of Git. Copy only the public certificate `rootCA.pem` from the certificate authority folder.
 
-Before starting Docker Compose, stop any development servers or other containers using ports 5000 and 5173.
-
-Validate the configuration and start the application:
+### 3. Start the application
 
 ```powershell
 docker compose config --quiet
@@ -761,123 +414,104 @@ docker compose up -d --build --wait --wait-timeout 120
 docker compose ps
 ```
 
-The application is available at:
+Open the [frontend](https://localhost:5173) or the [backend health endpoint](https://localhost:5000). Nginx serves the React frontend and forwards `/api` requests to the Express backend over HTTPS. It verifies the backend certificate using the local certificate authority.
 
-- Frontend: https://localhost:5173
-- Backend health endpoint: https://localhost:5000
+To stop the application, run `docker compose down`.
 
-View the application logs with:
+## Freelancer financial dashboard
+
+Sign in as a freelancer and open **Bookings & Income**. The dashboard shows total simulated income, the number of included transactions, estimated tax and income after tax. A chart displays all twelve months of the tax year using the same scale. The bookings list shows received bookings and can include bookings outside the displayed tax period.
+
+To try the feature, create a gig as a freelancer and book it using a client account. Return to the freelancer dashboard and select **Refresh dashboard**. A qualifying R250 booking increases the freelancer’s total income by R250 and the transaction count by one.
+
+### Financial summary API
+
+```http
+GET /api/transactions/financial-summary?taxYear=2027
+Authorization: Bearer <freelancer-token>
+```
+
+The API uses the logged-in freelancer’s ID to select their completed simulated booking payments in ZAR. It groups payments by month in the `Africa/Johannesburg` timezone. The supported tax year runs from **1 March 2026 to 28 February 2027**. Future transactions are excluded, and months without eligible payments show zero.
+
+| Request | HTTP status |
+|---|---:|
+| Authenticated freelancer requesting the supported tax year | 200 |
+| Unsupported or incorrectly formatted tax year | 400 |
+| Missing, invalid or expired token | 401 |
+| Authenticated client requesting freelancer finances | 403 |
+
+Financial responses include `Cache-Control: no-store`.
+
+### How the tax estimate works
+
+The calculator treats recorded simulated income as taxable income for an individual under 65. It applies the 2027 tax brackets and subtracts the annual primary rebate of **R17,820** from the calculated tax. The lowest possible estimate is zero.
+
+For example, **R100,000** in simulated income produces **R18,000** in tax before the rebate. After subtracting R17,820, the estimated tax is **R180**, leaving **R99,820** after estimated tax.
+
+The estimate uses income recorded so far. It excludes future earnings, other income, deductible expenses, medical credits and tax already paid. It is an estimate for simulated bookings rather than a final SARS assessment.
+
+[Source: SARS individual income tax rates](https://www.sars.gov.za/tax-rates/income-tax/rates-of-tax-for-individuals/)
+
+## Automated tests and GitHub Actions
+
+The [HustleHub CI workflow](.github/workflows/ci.yml) runs on pushes and pull requests. It installs dependencies, checks the frontend code and production dependencies, runs unit tests and builds the frontend.
+
+For integration testing, the workflow generates temporary credentials and HTTPS certificates, starts an isolated MongoDB replica set and creates freelancer and client test accounts. It builds and starts both application containers, runs the finance API and browser tests, records container logs and removes the test containers and volumes. The workflow uses an Ubuntu 22.04 runner for compatibility with MongoDB.
+
+| Check | Verified result | Coverage |
+|---|---|---|
+| Backend unit tests | 31 passed | Tax brackets, rebates, rounding, filtering and error handling |
+| MongoDB integration tests | 5 checks and their parent test passed | Real database aggregation, tax-year boundaries and separation of freelancers’ income |
+| Newman finance API tests | 7 requests and 18 passing assertions | Login, permissions, tax-year validation, financial totals and cache controls |
+| Frontend unit tests | 34 passed across 8 files | Dashboard, financial summary service and marketplace behaviour |
+| Playwright browser tests | 2 passed | Logged-out visitors are redirected. A freelancer can log in, view values that match the API and refresh the dashboard. |
+
+CI application tests use `hustlehub_ci`. Database integration tests create a temporary collection in `hustlehub_finance_tests` and remove it after the run.
+
+To repeat the unit tests, frontend lint check and production build locally, run:
 
 ```powershell
-docker compose logs --tail 40 backend frontend
+npm.cmd ci
+npm.cmd --prefix frontend ci
+npm.cmd test
+npm.cmd --prefix frontend test
+npm.cmd --prefix frontend run lint -- --deny-warnings
+npm.cmd --prefix frontend run build
 ```
 
-To stop and remove the application containers, run:
+**Test evidence**
 
-```powershell
-docker compose down
-```
+- [MongoDB integration results](evidence/part3/finance-database-results.txt)
+- [Newman finance API results](evidence/part3/finance-newman-results.txt)
+- [Browser test results](evidence/part3/finance-browser-results.txt)
+- [Docker Compose results](evidence/part3/docker-compose-results.txt)
+- [GitHub CI run evidence](evidence/part3/github-ci-results.json)
 
-The MongoDB Atlas database is not deleted by this command.
+## Static analysis and dependency checks
 
-### Separate environment for automated tests
+Oxlint initially reported **7 warnings across 33 frontend files**. Three involved unused imports or variables. Four concerned React components updating state immediately inside an effect. We removed the unused code and changed how the gig and booking pages handle loading, errors and session changes.
 
-The CI configuration starts an isolated MongoDB replica set. Application tests use the `hustlehub_ci` database.
+After the fixes, the same 104 rules reported **0 warnings and 0 errors**. All 34 frontend tests passed and the production build succeeded. GitHub Actions runs Oxlint with `--deny-warnings`, so a new warning causes the job to fail.
 
-The `scripts/seed-ci-users.js` script creates and verifies the freelancer and client accounts needed for testing. Their passwords are supplied through environment variables.
+ The backend and frontend production dependency audits both reported **0 known vulnerabilities**. CI runs `npm audit --omit=dev --audit-level=low` in both project folders. The audits exclude development dependencies, including the previously reported findings in the Newman dependency chain.
 
-MongoDB integration tests run against the separate `hustlehub_finance_tests` database. Each test run creates its own temporary collection.
+[Initial lint results](evidence/part3/frontend-lint-before.txt) · [Lint results after fixes](evidence/part3/frontend-lint-after.txt) · [CI lint and audit results](evidence/part3/static-analysis-ci-results.json)
 
-The `scripts/run-ci-newman.js` script passes test credentials to the finance Postman collection. HTTPS connections are verified using the public test CA certificate.
+## Application logging
 
-Browser tests sign in with the CI freelancer account and compare the dashboard values with the actual API response. These tests do not create bookings.
+The backend writes one JSON line per event. Each entry includes a UTC timestamp, a severity level and an event name. The structured entries exclude passwords, access tokens and request bodies.
 
-### GitHub Actions pipeline
-
-The workflow is defined in `.github/workflows/ci.yml` and runs when code is pushed or a pull request triggers it.
-
-The pipeline carries out the following tasks:
-
-1. Installs the backend and frontend dependencies.
-2. Runs the backend and frontend unit tests.
-3. Builds the frontend application.
-4. Installs Chromium for Playwright.
-5. Creates temporary test credentials and HTTPS certificates.
-6. Validates the CI Compose configuration.
-7. Starts the isolated MongoDB replica set.
-8. Prepares the test accounts.
-9. Runs the MongoDB integration tests.
-10. Builds and starts the backend and frontend containers.
-11. Executes the finance API tests using Newman.
-12. Runs the Playwright browser integration tests.
-13. Outputs the container status and logs.
-14. Removes the test containers and their volumes.
-
-The workflow runs on Ubuntu 22.04. Selecting this runner resolved the MongoDB startup problem caused by the newer Linux kernel on the previous runner.
-
-If a test or build fails, the CI job reports a failure. A successful run confirms that the configured checks passed; it does not confirm that every project requirement is complete.
-
-### Confirmed CI results
-
-On 4 November 2026, the push and pull-request workflows both passed for this commit:
-
-```text
-4af67e82cba0ac41a45db7b1dc8dda3c7e1ea1dc
-```
-
-All steps in the recorded pull-request run completed successfully. These included the database integration tests, application container startup, finance API tests and browser tests.
-
-- [Successful GitHub Actions run](https://github.com/EMKNPM/insy7314-insy-7314-assignment-1-poe-ree013/actions/runs/41884263484)
-- [GitHub CI evidence](evidence/part3/github-ci-results.json)
-- [Backend Docker evidence](evidence/part3/backend-docker-results.txt)
-- [Docker Compose evidence](evidence/part3/docker-compose-results.txt)
-- [Local isolated test-environment evidence](evidence/part3/ci-local-results.txt)
-
-This evidence applies to the recorded commit. Changes made afterward are checked in separate workflow runs.
-
-## Part 3: Static analysis and dependency checks
-
-### Frontend code analysis
-
-Oxlint checked 33 frontend files and initially reported seven warnings. Three involved imports or variables that were never used. The other four flagged React components that updated their state as soon as an effect ran.
-
-We removed the unused code and adjusted how the gig and booking pages respond to loading, errors and session changes. For example, changing the search text or selecting a different category now tells the gig browsing page to display its loading message while it fetches the results.
-
-We then ran the same 104 Oxlint rules again. The scan finished with zero warnings and zero errors. All 34 frontend tests passed, and the frontend production build completed successfully.
-
-### Automated checks in GitHub Actions
-
-GitHub Actions runs the following checks on pushes and pull requests:
-
-| Check | When the CI job fails |
+| Event | What it records |
 |---|---|
-| Frontend code analysis | Oxlint detects a warning or an error. |
-| Backend production dependency audit | npm finds a known vulnerability with a severity of low or higher. |
-| Frontend production dependency audit | npm finds a known vulnerability with a severity of low or higher. |
+| `login.succeeded` | A successful login and its HTTP status. |
+| `login.failed` | A failed login and its HTTP status. Testing with an incorrect password produced `401`. |
+| `booking.confirmed` | The booking ID after MongoDB commits the booking and simulated payment. |
+| `transaction.simulated_completed` | The booking ID and transaction ID for the completed simulated payment. |
+| `application.error` | A request that ends with a server error and its `5xx` status code. |
 
-All three checks passed in the recorded GitHub Actions run. On 5 November 2026, the local backend and frontend audits also reported zero known vulnerabilities in their production dependencies. Both audits use `--omit=dev`, which excludes development dependencies. The earlier findings in Newman's development dependency chain therefore remain a separate issue.
+During verification, the booking ID returned by the API matched the ID in both the booking and payment events. To test error logging, we briefly stopped the isolated test database. The gig-list request returned `500`, and the backend recorded a matching `application.error` entry.
 
-### Verification evidence
-
-- [Initial frontend lint results](evidence/part3/frontend-lint-before.txt)
-- [Frontend lint results after the fixes](evidence/part3/frontend-lint-after.txt)
-- [GitHub Actions results for the lint check and both audits](evidence/part3/static-analysis-ci-results.json)
-
-## Part 3: Application logging
-
-The backend writes application events as JSON lines. Each entry includes a UTC timestamp, a level and an event name.
-
-| Event | When it is recorded |
-|---|---|
-| `login.succeeded` | A login request finishes with HTTP 200. |
-| `login.failed` | A login request finishes with an unsuccessful status. The verification used an incorrect password and returned HTTP 401. |
-| `booking.confirmed` | MongoDB commits a booking and its simulated payment. The entry includes the booking ID. |
-| `transaction.simulated_completed` | The same commit succeeds. The entry includes both the booking ID and the transaction ID. |
-| `application.error` | A request finishes with a server error (HTTP 5xx). The entry includes the response status. |
-
-The shared booking ID links a booking to its payment. Both success events are written after the database commit. The structured entries exclude passwords, access tokens and request bodies.
-
-To view backend logs while the local application is running:
+View the application logs:
 
 ```powershell
 docker compose logs --no-color --tail 100 backend
@@ -889,8 +523,4 @@ For the isolated test environment:
 docker compose -f compose.ci.yaml logs --no-color --tail 100 backend
 ```
 
-Verification used the isolated MongoDB environment. A freelancer created a gig and a client booked it. The booking ID returned by the API matched both log entries. Stopping the test database briefly caused the gig-list request to return HTTP 500 and produced an `application.error` entry.
-
-- [Successful and failed login events](evidence/part3/application-login-events.txt)
-- [Linked booking and transaction events](evidence/part3/application-booking-events.txt)
-- [Application error event](evidence/part3/application-error-events.txt)
+[Login events](evidence/part3/application-login-events.txt) · [Booking and transaction events](evidence/part3/application-booking-events.txt) · [Application error event](evidence/part3/application-error-events.txt)
