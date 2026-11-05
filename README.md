@@ -862,3 +862,35 @@ All three checks passed in the recorded GitHub Actions run. On 5 November 2026, 
 - [Initial frontend lint results](evidence/part3/frontend-lint-before.txt)
 - [Frontend lint results after the fixes](evidence/part3/frontend-lint-after.txt)
 - [GitHub Actions results for the lint check and both audits](evidence/part3/static-analysis-ci-results.json)
+
+## Part 3: Application logging
+
+The backend writes application events as JSON lines. Each entry includes a UTC timestamp, a level and an event name.
+
+| Event | When it is recorded |
+|---|---|
+| `login.succeeded` | A login request finishes with HTTP 200. |
+| `login.failed` | A login request finishes with an unsuccessful status. The verification used an incorrect password and returned HTTP 401. |
+| `booking.confirmed` | MongoDB commits a booking and its simulated payment. The entry includes the booking ID. |
+| `transaction.simulated_completed` | The same commit succeeds. The entry includes both the booking ID and the transaction ID. |
+| `application.error` | A request finishes with a server error (HTTP 5xx). The entry includes the response status. |
+
+The shared booking ID links a booking to its payment. Both success events are written after the database commit. The structured entries exclude passwords, access tokens and request bodies.
+
+To view backend logs while the local application is running:
+
+```powershell
+docker compose logs --no-color --tail 100 backend
+```
+
+For the isolated test environment:
+
+```powershell
+docker compose -f compose.ci.yaml logs --no-color --tail 100 backend
+```
+
+Verification used the isolated MongoDB environment. A freelancer created a gig and a client booked it. The booking ID returned by the API matched both log entries. Stopping the test database briefly caused the gig-list request to return HTTP 500 and produced an `application.error` entry.
+
+- [Successful and failed login events](evidence/part3/application-login-events.txt)
+- [Linked booking and transaction events](evidence/part3/application-booking-events.txt)
+- [Application error event](evidence/part3/application-error-events.txt)
