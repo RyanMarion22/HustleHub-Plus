@@ -39,6 +39,10 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      - name: Check frontend code with Oxlint
+        working-directory: frontend
+        run: npm run lint -- --deny-warnings
+
       - name: Run backend unit tests
         run: npm test
 
