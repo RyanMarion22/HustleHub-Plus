@@ -1,0 +1,3 @@
+﻿backend-1  | {"timestamp":"2026-11-05T10:16:40.838Z","level":"info","event":"login.succeeded","statusCode":200}
+backend-1  | {"timestamp":"2026-11-05T10:16:42.291Z","level":"info","event":"login.succeeded","statusCode":200}
+backend-1  | {"timestamp":"2026-11-05T10:17:05.111Z","level":"warn","event":"login.failed","statusCode":401}

@@ -1,0 +1,1 @@
+﻿{"timestamp":"2026-11-05T10:29:47.803Z","level":"error","event":"application.error","statusCode":500}

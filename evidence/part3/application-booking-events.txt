@@ -1,0 +1,2 @@
+﻿{"timestamp":"2026-11-05T10:23:45.496Z","level":"info","event":"booking.confirmed","bookingId":"6aec593146927df9ebc029db"}
+{"timestamp":"2026-11-05T10:23:45.497Z","level":"info","event":"transaction.simulated_completed","bookingId":"6aec593146927df9ebc029db","transactionId":"6aec593146927df9ebc029dc"}

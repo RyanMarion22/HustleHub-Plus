@@ -6,6 +6,7 @@ const helmet = require('helmet');
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
+const { logEvent } = require('./utils/appLogger');
 
 // =====================================================
 // IMPORT ROUTES
@@ -23,6 +24,32 @@ const app = express();
 
 app.disable('x-powered-by');
 
+app.use((req, res, next) => {
+  res.once('finish', () => {
+    if (res.statusCode >= 500) {
+      logEvent('application.error', {
+        level: 'error',
+        statusCode: res.statusCode
+      });
+    }
+  });
+
+  next();
+});
+
+// Capture login outcomes, including requests rejected before the controller.
+app.post('/api/auth/login', (req, res, next) => {
+  res.once('finish', () => {
+    const succeeded = res.statusCode === 200;
+
+    logEvent(succeeded ? 'login.succeeded' : 'login.failed', {
+      level: succeeded ? 'info' : 'warn',
+      statusCode: res.statusCode
+    });
+  });
+
+  next();
+});
 // =====================================================
 // SECURITY HEADERS
 // =====================================================
