@@ -85,6 +85,7 @@ const login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
+    // bcrypt only uses the first 72 bytes of a password.
     if (Buffer.byteLength(password, 'utf8') > 72) {
       return res.status(401).json({
         success: false,
@@ -93,8 +94,10 @@ const login = async (req, res) => {
     }
 
     // Password hashes are excluded by default in the User model.
-    // Login explicitly requests the hash so bcrypt can check it.
-    const user = await User.findOne({ email }).select('+password');
+    // Login explicitly requests the hash and account lockout fields.
+    const user = await User.findOne({ email }).select(
+      '+password failedLoginAttempts lockUntil'
+    );
 
     if (!user) {
       return res.status(401).json({
@@ -103,14 +106,48 @@ const login = async (req, res) => {
       });
     }
 
+    // Check whether the account is currently locked.
+    if (user.lockUntil && user.lockUntil > new Date()) {
+      return res.status(429).json({
+        success: false,
+        message: 'Too many failed login attempts. Please try again later.'
+      });
+    }
+
+    // If the lockout period has expired, reset the failed attempts.
+    if (user.lockUntil && user.lockUntil <= new Date()) {
+      user.failedLoginAttempts = 0;
+      user.lockUntil = null;
+      await user.save();
+    }
+
     const isMatch = await bcrypt.compare(password, user.password);
 
+    // Handle failed password attempt.
     if (!isMatch) {
+      user.failedLoginAttempts += 1;
+
+      // Lock the account after 5 consecutive failed attempts.
+      if (user.failedLoginAttempts >= 5) {
+        user.lockUntil = new Date(Date.now() + 15 * 60 * 1000);
+
+        console.warn(
+          `Account locked after repeated failed login attempts for user ${user._id}`
+        );
+      }
+
+      await user.save();
+
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password.'
       });
     }
+
+    // Successful login resets the failed-attempt counter.
+    user.failedLoginAttempts = 0;
+    user.lockUntil = null;
+    await user.save();
 
     const token = jwt.sign(
       {

@@ -31,6 +31,17 @@ const userSchema = new mongoose.Schema(
       enum: ['client', 'freelancer', 'admin'],
       default: 'client',
       required: true
+    },
+
+    // Account lockout protection
+    failedLoginAttempts: {
+      type: Number,
+      default: 0
+    },
+
+    lockUntil: {
+      type: Date,
+      default: null
     }
   },
   {
