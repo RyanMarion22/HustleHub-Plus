@@ -530,3 +530,9 @@ Azure Monitor Application Insights
 Extension of the application logging to Azure Monitor Application Insights for cloud-based monitoring. Structured application events are sent to Application Insights by the backend (successful logins, failed logins, confirmed bookings, completed simulated transactions, Application errors, etc.).
 
 The integration was tested for login operations and by checking the corresponding events in Azure Application Insights. Timestamps, severity, event name and HTTP status codes are recorded on the logs. The connection string for Application Insights is not stored on GitHub but rather in the local .env file.
+
+Additional Security Features
+
+Account Lockout
+An account lockout feature to prevent repeated failed login attempts was added. The account is locked for 15 minutes if the login is unsuccessful for the 5th time. If you succeed with the authentication, then the failed-attempt counter resets.
+This feature was tested with Postman; wrong passwords were entered and it was confirmed that subsequent logins were denied due to a 429 Too Many Requests error response.
