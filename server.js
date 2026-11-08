@@ -7,6 +7,7 @@ const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const { logEvent } = require('./utils/appLogger');
+const { initializeAzureTelemetry } = require('./utils/azureTelemetry');
 
 // =====================================================
 // IMPORT ROUTES
@@ -21,6 +22,7 @@ const transactionRoutes = require('./routes/transactionRoutes');
 const connectDB = require('./config/db');
 
 const app = express();
+initializeAzureTelemetry();
 
 app.disable('x-powered-by');
 
