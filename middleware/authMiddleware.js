@@ -48,12 +48,24 @@ const protect = async (req, res, next) => {
 
   try {
     const user = await User.findById(decoded.id)
-      .select('_id name email role');
+      .select('_id name email role tokenVersion');
 
     if (!user) {
       return res.status(401).json({
         success: false,
         message: 'This account no longer exists. Please log in again.'
+      });
+    }
+
+    // Reject tokens that were issued before the user's current
+    // token version. This allows server-side JWT revocation.
+    if (
+      typeof decoded.tokenVersion !== 'number' ||
+      decoded.tokenVersion !== user.tokenVersion
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: 'This session is no longer valid. Please log in again.'
       });
     }
 

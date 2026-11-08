@@ -96,7 +96,7 @@ const login = async (req, res) => {
     // Password hashes are excluded by default in the User model.
     // Login explicitly requests the hash and account lockout fields.
     const user = await User.findOne({ email }).select(
-      '+password failedLoginAttempts lockUntil'
+      '+password failedLoginAttempts lockUntil tokenVersion'
     );
 
     if (!user) {
@@ -152,7 +152,8 @@ const login = async (req, res) => {
     const token = jwt.sign(
       {
         id: user._id.toString(),
-        role: user.role
+        role: user.role,
+        tokenVersion: user.tokenVersion
       },
       process.env.JWT_SECRET,
       {

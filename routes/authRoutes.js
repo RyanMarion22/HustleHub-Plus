@@ -51,6 +51,45 @@ router.post(
   login
 );
 
+
+// SERVER-SIDE JWT LOGOUT / REVOCATION
+
+
+// POST /api/auth/logout
+router.post('/logout', protect, async (req, res) => {
+  try {
+    const User = require('../models/User');
+
+    // Incrementing the token version immediately invalidates
+    // all JWTs issued with the previous version.
+    const user = await User.findByIdAndUpdate(
+      req.user.id,
+      { $inc: { tokenVersion: 1 } },
+      { new: true }
+    ).select('_id tokenVersion');
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: 'This account no longer exists. Please log in again.'
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Logout successful. Your current session has been revoked.'
+    });
+  } catch (error) {
+    console.error('Logout failed:', error.name);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Something went wrong during logout.'
+    });
+  }
+});
+
+
 // PROTECTED PROFILE
 
 
@@ -62,9 +101,9 @@ router.get('/profile', protect, (req, res) => {
   });
 });
 
-// =====================================================
+
 // ROLE-BASED ACCESS CONTROL
-// =====================================================
+
 
 // Only clients can access this route.
 router.get('/client', protect, authorize('client'), (req, res) => {

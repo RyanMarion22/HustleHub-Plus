@@ -42,6 +42,12 @@ const userSchema = new mongoose.Schema(
     lockUntil: {
       type: Date,
       default: null
+    },
+
+    // JWT token revocation
+    tokenVersion: {
+      type: Number,
+      default: 0
     }
   },
   {
