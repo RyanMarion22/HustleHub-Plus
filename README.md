@@ -536,3 +536,7 @@ Additional Security Features
 Account Lockout
 An account lockout feature to prevent repeated failed login attempts was added. The account is locked for 15 minutes if the login is unsuccessful for the 5th time. If you succeed with the authentication, then the failed-attempt counter resets.
 This feature was tested with Postman; wrong passwords were entered and it was confirmed that subsequent logins were denied due to a 429 Too Many Requests error response.
+
+Server-Side JWT Revocation
+It was added server-side JWT revocation to invalidate the current session if a user logs out. User tokens are stored in the MongoDB and this tokenVersion is attached to the JWT and validated by the JWT authentication middleware.
+If the user logs out then the version number of the token is incremented, thereby rendering the current JWT invalid, even if it has not expired. This is done by logging in, out and then trying to login with the old token. The server properly responded with 401 Unauthorized.
