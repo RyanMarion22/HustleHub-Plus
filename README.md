@@ -524,3 +524,9 @@ docker compose -f compose.ci.yaml logs --no-color --tail 100 backend
 ```
 
 [Login events](evidence/part3/application-login-events.txt) · [Booking and transaction events](evidence/part3/application-booking-events.txt) · [Application error event](evidence/part3/application-error-events.txt)
+
+Azure Monitor Application Insights
+
+Extension of the application logging to Azure Monitor Application Insights for cloud-based monitoring. Structured application events are sent to Application Insights by the backend (successful logins, failed logins, confirmed bookings, completed simulated transactions, Application errors, etc.).
+
+The integration was tested for login operations and by checking the corresponding events in Azure Application Insights. Timestamps, severity, event name and HTTP status codes are recorded on the logs. The connection string for Application Insights is not stored on GitHub but rather in the local .env file.
