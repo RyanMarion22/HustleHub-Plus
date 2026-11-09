@@ -1,65 +1,67 @@
-import { NavLink, useNavigate } from 'react-router';
-import { useAuth } from '../context/AuthContext';
+
+import { NavLink, useNavigate } from "react-router";
+import { useAuth } from "../context/AuthContext";
 
 export default function Navbar() {
-const { user, isAuthenticated, signOut } = useAuth();
-const navigate = useNavigate();
+  const { user, isAuthenticated, signOut } = useAuth();
+  const navigate = useNavigate();
 
-function handleLogout() {
-signOut();
-navigate('/login', { replace: true });
-}
+  function handleLogout() {
+    signOut();
+    navigate("/login", { replace: true });
+  }
 
-return ( <header> <nav aria-label="Main navigation"> <NavLink to="/" end>HustleHub+</NavLink> <NavLink to="/gigs">Browse gigs</NavLink>
+  const isClient = isAuthenticated && user?.role === "client";
+  const isFreelancer =
+    isAuthenticated && user?.role === "freelancer";
 
+  return (
+    <header>
+      <nav aria-label="Main navigation">
+        <NavLink to="/" end>
+          HustleHub+
+        </NavLink>
 
-    {isAuthenticated && (
-      <>
-        <NavLink to="/profile">My profile</NavLink>
+        {/* Only clients can browse gigs */}
+        {isClient && (
+          <>
+            <NavLink to="/gigs">Browse Gigs</NavLink>
+            <NavLink to="/my-bookings">My Bookings</NavLink>
+          </>
+        )}
 
-        {user?.role === "freelancer" && (
-  <>
-    <NavLink to="/my-gigs">
-      My Gigs
-    </NavLink>
+        {/* Only freelancers see freelancer features */}
+        {isFreelancer && (
+          <>
+            <NavLink to="/my-gigs">My Gigs</NavLink>
+            <NavLink to="/gigs/new">+ Create Gig</NavLink>
+            <NavLink to="/freelancer/bookings">
+              Bookings & Income
+            </NavLink>
+          </>
+        )}
 
-    <NavLink to="/gigs/new">
-      + Create Gig
-    </NavLink>
-  </>
-)}
+        {isAuthenticated && (
+          <>
+            <NavLink to="/profile">My Profile</NavLink>
 
-{user?.role === 'client' && (
-  <NavLink to="/my-bookings">
-    My Bookings
-  </NavLink>
-)}
+            <button
+              type="button"
+              className="nav-button"
+              onClick={handleLogout}
+            >
+              Log out
+            </button>
+          </>
+        )}
 
-{user?.role === 'freelancer' && (
-  <NavLink to="/freelancer/bookings">
-    Bookings & Income
-  </NavLink>
-)}
-
-        <button
-          type="button"
-          className="nav-button"
-          onClick={handleLogout}
-        >
-          Log out
-        </button>
-      </>
-    )}
-
-    {!isAuthenticated && (
-      <>
-        <NavLink to="/login">Log in</NavLink>
-        <NavLink to="/register">Register</NavLink>
-      </>
-    )}
-  </nav>
-</header>
-
-
-);
+        {!isAuthenticated && (
+          <>
+            <NavLink to="/login">Log in</NavLink>
+            <NavLink to="/register">Register</NavLink>
+          </>
+        )}
+      </nav>
+    </header>
+  );
 }

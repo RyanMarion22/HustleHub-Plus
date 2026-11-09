@@ -7,6 +7,7 @@ export default function AuthProvider({ children }) {
 
   async function signIn(credentials) {
     const result = await loginUser(credentials);
+    console.log("Logged-in user:", result.user);
 
     if (!result.token || !result.user) {
       throw new Error(

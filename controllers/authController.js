@@ -95,9 +95,8 @@ const login = async (req, res) => {
 
     // Password hashes are excluded by default in the User model.
     // Login explicitly requests the hash and account lockout fields.
-    const user = await User.findOne({ email }).select(
-      '+password failedLoginAttempts lockUntil tokenVersion'
-    );
+    // User roles fix
+    const user = await User.findOne({ email }).select('+password');
 
     if (!user) {
       return res.status(401).json({
