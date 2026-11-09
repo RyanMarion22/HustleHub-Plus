@@ -532,6 +532,7 @@ Extension of the application logging to Azure Monitor Application Insights for c
 
 The integration was tested for login operations and by checking the corresponding events in Azure Application Insights. Timestamps, severity, event name and HTTP status codes are recorded on the logs. The connection string for Application Insights is not stored on GitHub but rather in the local .env file.
 
+
 Additional Security Features
 
 Account Lockout
@@ -546,6 +547,75 @@ Part 3 Evidence
 Testing evidence for the implemented security features and Azure Monitor logging is available in evidence/Postman 3/, including account lockout, JWT revocation and Application Insights verification screenshots.
 HustleHub+ implements server-side JSON Web Token (JWT) revocation to improve authentication security. When the backend processes a logout request, the user's token version stored in MongoDB is incremented, invalidating previously issued tokens. This prevents revoked tokens from accessing protected API endpoints even if they have not yet expired. The functionality was tested using Postman, where a previously valid token returned a 401 Unauthorized response after logout.
 
+
 CI/CD Pipeline and Failure Handling
 
 HustleHub+ uses GitHub Actions to automatically execute its continuous integration pipeline whenever changes are pushed or pull requests are created. The pipeline installs dependencies, performs static code analysis using Oxlint, checks production dependencies for known vulnerabilities, runs backend and frontend tests, and builds the frontend application. It also performs integration and API testing using an isolated MongoDB environment and Docker containers. If any required test, lint check, dependency audit or build fails, the pipeline reports a failure, helping developers identify and resolve issues before changes are considered successfully verified.
+
+
+Final Security Review – HustleHub+
+
+1. Introduction
+
+A final security assessment was carried out to verify the security measures taken on the HustleHub+ app. Management of user accounts, freelancer services, bookings, transaction simulations, financial data, etc. are needs that must be fulfilled as part of the system's function, and user data must be protected and unauthorised access prevented.
+
+The review centre is on prevalent security threats such as injection attacks, cross-site scripting (XSS), authentication vulnerabilities, and broken access control. It also takes into account the other security attributes added in Part 3 such as account lockout and JSON Web Token (JWT) revocation.
+
+2. Injection Attack Prevention
+
+Injection attacks are those based on malicious input to affect database queries or application operations. The application data is stored in the HustleHub+ database, which is MongoDB and Mongoose. (Owasp.org, 2021)
+
+The application features input validation, limited input fields and limited database operations which help to minimize risks associated with injections. Fields like titles, descriptions, categories, prices, and delivery periods are validated when creating a new gig or updating it. Document identifiers in the MongoDB database are also validated prior to use in an appropriate query. (Owasp.org, 2021)
+
+Gigs are updated using a list of editable fields, and users cannot edit sensitive information like gig ownership without going through an approved list. The search terms supplied by the user are escaped prior to using them in a MongoDB regular expression. These are measures to prevent possible NoSQL injection attacks, unauthorised database changes and malicious input used as operators in the database. (Owasp.org, 2021)
+3. XSS (Cross-Site Scripting) Prevention 
+
+Cross site scripting is an attack that attempts to pass the malicious code into another web application where it is rendered in the browser of the user who visits the web site. The frontend of HustleHub+ is built with React, with text automatically escaping when it's rendered via standard JSX expressions. This diminishes the chance that user-generated gig titles and descriptions will be mistaken for HTML or JavaScript code to run. (OWASP, 2021)
+
+Also, the application cleans, removes HTML tags from gig text and validates user input before storing in the database. Content Security Policy (CSP) has been activated to limit the origins where the frontend can load scripts, styles, images and other resources. The production frontend policy gives an extra level of security regarding unallowed script execution. React's output escaping, input validation, and CSP limit common XSS attacks faced by the application. (OWASP, 2021)
+
+4. Authentication Security
+
+HustleHub+ is authenticated and secured with JWT-based authentication to verify the identities of users and shield sensitive API endpoints. Features like creating gigs, payment info, managing bookings, and viewing private profiles require users to login. (OWASP, 2017)
+
+A hash function is used to store passwords, not plain text. Authentication middleware is used to check access tokens before granting access to the protected resources. Sensitive authentication endpoints are also subjected to rate limiting, to prevent repeated automated login attempts. (OWASP, 2017)
+
+The account lockout feature was added as an extra security measure in Part 3. An account is temporarily disabled after multiple unsuccessful login attempts, which makes it more difficult to guess or brute-force the password. (OWASP, 2017)
+
+Revocation of JWTs was also added. This will ensure that authentication tokens previously issued to a user are no longer valid after logging out or making certain changes to the session, which means the user will not be able to log in with those revoked credentials. (OWASP (Open Web Application Security Project), n.d.)
+
+5. The ability to grant access to resources and authorise actions.
+
+Broken access control is when users are able to access or edit resources that are not theirs and/or to do more than they are allowed to. HustleHub+ uses role-based access control (RBAC) with two different kinds of users: clients and freelancers. (Owasp.org, 2021a) (OWASP, 2025)
+
+Clients can search for the services offered by freelancers, and freelancers can make, edit, and cancel gigs. Access to restricted operations is controlled by the backend ensuring that the role of the authenticated user is correct. (Owasp.org, 2021a) (OWASP, 2025)
+
+Gig management queries cover the rules of ownership, meaning that a freelancer can't edit, delete or access another freelancer's private gig-management record. Access to booking and transaction endpoints also limited by the authenticated user. The client can see the bookings and transactions to which he belongs and the freelancer can see the bookings and income earned by him. (OWASP, 2025)
+
+Frontend route protection offers further user-interface level restrictions, backend authorisation continues to be responsible for access control. The measures limit any improper changes to other user resources, access to other user data and privilege escalation in a horizontal direction. (OWASP, 2025)
+
+6. Conclusion
+
+The final security review reveals several security measures to safeguard marketplace data, bookings, simulated financial transactions, and user accounts, all of which are found in HustleHub+.
+
+Input validation and controlled database queries can minimize injection risks, and React output escaping and CSP can protect against cross site scripting. The JWT authentication, password hashing, account lock out, and token revocation further enhance account security. Role based access control and ownership checks help to prevent any unauthorised access to gigs, bookings and financial information.
+
+The new security features in Part 3 enhance the overall security of the application and show that the application is being considered for common web application attacks. In addition to automated testing, logging, and monitoring, these controls form the basis of ensuring the security and reliability of HustleHub+.
+
+
+Referencing
+
+OWASP (2017). Authentication · OWASP cheat sheet series. [online] Owasp.org. Available at: https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html
+[Accessed 9 Nov. 2026].
+
+OWASP (2021). Cross site scripting prevention - OWASP cheat sheet series. [online] OWASP.org. Available at: https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html [Accessed 9 Nov. 2026].
+
+OWASP (2025). Authorization - OWASP cheat sheet series. [online] cheatsheetseries.owasp.org. Available at: https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html [Accessed 9 Nov. 2026].
+
+
+OWASP (Open Web Application Security Project) (n.d.). JSON web token. [online] OWASP Cheat Sheet Series. Available at: https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html [Accessed 9 Nov. 2026].
+
+Owasp.org. (2021a). A01 broken access control - OWASP top 10:2021. [online] Available at: https://owasp.org/Top10/2021/A01_2021-Broken_Access_Control/ [Accessed 9 Nov. 2026].
+
+Owasp.org. (2021b). A03 injection - OWASP top 10:2021. [online] Available at: https://owasp.org/Top10/2021/A03_2021-Injection/ [Accessed 9 Nov. 2026].
+
