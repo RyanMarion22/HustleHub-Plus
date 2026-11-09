@@ -510,6 +510,7 @@ The backend writes one JSON line per event. Each entry includes a UTC timestamp,
 | `application.error` | A request that ends with a server error and its `5xx` status code. |
 
 During verification, the booking ID returned by the API matched the ID in both the booking and payment events. To test error logging, we briefly stopped the isolated test database. The gig-list request returned `500`, and the backend recorded a matching `application.error` entry.
+Application logging plays an important role in maintaining the security, performance and reliability of HustleHub+. The system records successful and failed login attempts, confirmed bookings, completed simulated transactions and application errors. These logs help developers monitor activity, identify suspicious login behaviour, troubleshoot errors and verify important marketplace operations. Azure Application Insights provides centralised monitoring of application events, while sensitive information such as passwords and authentication tokens is excluded from recorded logs.
 
 View the application logs:
 
@@ -544,3 +545,7 @@ If the user logs out then the version number of the token is incremented, thereb
 Part 3 Evidence
 Testing evidence for the implemented security features and Azure Monitor logging is available in evidence/Postman 3/, including account lockout, JWT revocation and Application Insights verification screenshots.
 HustleHub+ implements server-side JSON Web Token (JWT) revocation to improve authentication security. When the backend processes a logout request, the user's token version stored in MongoDB is incremented, invalidating previously issued tokens. This prevents revoked tokens from accessing protected API endpoints even if they have not yet expired. The functionality was tested using Postman, where a previously valid token returned a 401 Unauthorized response after logout.
+
+CI/CD Pipeline and Failure Handling
+
+HustleHub+ uses GitHub Actions to automatically execute its continuous integration pipeline whenever changes are pushed or pull requests are created. The pipeline installs dependencies, performs static code analysis using Oxlint, checks production dependencies for known vulnerabilities, runs backend and frontend tests, and builds the frontend application. It also performs integration and API testing using an isolated MongoDB environment and Docker containers. If any required test, lint check, dependency audit or build fails, the pipeline reports a failure, helping developers identify and resolve issues before changes are considered successfully verified.
