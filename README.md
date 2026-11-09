@@ -368,7 +368,7 @@ Backend behaviour is tested separately using Postman and Newman.
 
 # HustleHub+ | Part 3
 
-HustleHub+ connects clients with freelancers who advertise services as gigs. Part 3 adds a financial dashboard where freelancers can see their simulated booking income and estimated income tax. It also includes Docker setup, automated testing through GitHub Actions, static analysis, dependency checks and application logging.
+HustleHub+ is a MERN stack marketplace application designed to connect clients with freelancers offering various services. The application uses MongoDB for persistent data storage, Express.js and Node.js for backend operations, and React for the user interface. Users can securely register, log in, create and manage gigs, book services, and record simulated transactions. Part 3 introduces a freelancer financial dashboard with estimated income tax calculations, automated CI/CD testing, Docker containerisation, application logging, and additional security features to improve the application's functionality, reliability and security.
 
 ## Run the application with Docker
 
@@ -543,3 +543,4 @@ If the user logs out then the version number of the token is incremented, thereb
 
 Part 3 Evidence
 Testing evidence for the implemented security features and Azure Monitor logging is available in evidence/Postman 3/, including account lockout, JWT revocation and Application Insights verification screenshots.
+HustleHub+ implements server-side JSON Web Token (JWT) revocation to improve authentication security. When the backend processes a logout request, the user's token version stored in MongoDB is incremented, invalidating previously issued tokens. This prevents revoked tokens from accessing protected API endpoints even if they have not yet expired. The functionality was tested using Postman, where a previously valid token returned a 401 Unauthorized response after logout.
